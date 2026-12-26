@@ -2,6 +2,7 @@ import { categoryExists } from "@/lib/categories"
 import { getDb, toRowId } from "@/lib/db"
 import { ApiError } from "@/lib/errors"
 import {
+  type ListQuery,
   type TodoFields,
   validateNewTodo,
   validateTodoFields,
@@ -62,20 +63,59 @@ function checkCategory(categoryId: string | null | undefined) {
     throw new ApiError(400, "Category does not exist")
 }
 
-export function listTodos() {
+// {order} is "asc" or "desc", both checked by validateListQuery.
+const orderBy = {
+  createdAt: "todos.id {order}",
+  dueDate: "due_date IS NULL, due_date {order}, todos.id",
+  priority: `CASE priority WHEN 'LOW' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END
+    {order}, todos.id`,
+}
+
+export function listTodos(query: ListQuery) {
+  const { status, priority, categoryId, search, overdue, page, limit } = query
+  // Fixed fragments only; request text is always bound.
+  const conditions = [
+    status !== null && "status = @status",
+    priority !== null && "priority = @priority",
+    categoryId !== null && "category_id = @categoryId",
+    search !== null &&
+      `(instr(fold_case(title), fold_case(@search)) > 0
+        OR instr(fold_case(description), fold_case(@search)) > 0)`,
+    overdue && "due_date < @today AND status <> 'DONE'",
+  ].filter(Boolean)
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""
+  const values = {
+    status,
+    priority,
+    categoryId: categoryId === null ? null : toRowId(categoryId),
+    search,
+    today: new Date().toISOString().slice(0, 10),
+  }
+  const order = orderBy[query.sort].replace("{order}", query.order)
+
   const db = getDb()
-  // One transaction, so both queries see the same data.
+  // One transaction, so the queries see the same data.
   return db.transaction(() => {
+    const total = db
+      .prepare<[typeof values], number>(`SELECT COUNT(*) FROM todos ${where}`)
+      .pluck()
+      .get(values)!
+    const rows = db
+      .prepare<[typeof values & { limit: number; offset: number }], TodoRow>(
+        `${select} ${where} ORDER BY ${order} LIMIT @limit OFFSET @offset`
+      )
+      .all({ ...values, limit, offset: (page - 1) * limit })
     const subtasks = Map.groupBy(
       db
-        .prepare<[], SubtaskRow>(`${selectSubtasks} ORDER BY subtasks.id`)
-        .all(),
+        .prepare<number[], SubtaskRow>(
+          `${selectSubtasks} WHERE todo_id IN (${rows.map(() => "?").join()})
+           ORDER BY subtasks.id`
+        )
+        .all(...rows.map((row) => Number(row.id))),
       (subtask) => subtask.todoId
     )
-    return db
-      .prepare<[], TodoRow>(`${select} ORDER BY todos.id`)
-      .all()
-      .map((row) => toTodo(row, subtasks.get(row.id) ?? []))
+    const data = rows.map((row) => toTodo(row, subtasks.get(row.id) ?? []))
+    return { data, total, page, limit }
   })()
 }
 

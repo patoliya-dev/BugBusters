@@ -22,7 +22,7 @@ Other scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `format`, and `test
 | `GET /categories` | List categories |
 | `POST /categories` | Create a category |
 | `DELETE /categories/{id}` | Delete an unused category |
-| `GET /todos` | List todos |
+| `GET /todos` | List, filter, search, sort and page todos |
 | `POST /todos` | Create a todo |
 | `GET /todos/{id}` | Read a todo |
 | `PATCH /todos/{id}` | Change a todo |
@@ -30,6 +30,22 @@ Other scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `format`, and `test
 | `POST /todos/{id}/subtasks` | Add a subtask |
 | `PATCH /todos/{id}/subtasks/{subtaskId}` | Change a subtask's `title` or `done` |
 | `DELETE /todos/{id}/subtasks/{subtaskId}` | Delete a subtask |
+
+`GET /todos` returns `{"data": [...], "total": n, "page": n, "limit": n}`, where `total` counts the matching todos on all pages. **Without `limit` it returns at most 20 todos**, so read the other pages to get them all.
+
+| Parameter | Values |
+|---|---|
+| `status` | `TODO`, `IN_PROGRESS`, `DONE` (any letter case) |
+| `priority` | `LOW`, `MEDIUM`, `HIGH` (any letter case) |
+| `categoryId` | a category id; an unknown or empty one matches nothing |
+| `search` | text in the title or description, any letter case; surrounding spaces are removed and empty text does not filter |
+| `overdue` | `true` (due before today in UTC and not `DONE`) or `false` (no effect) |
+| `sort` | `createdAt` (default), `dueDate` (todos without one come last), `priority` (`LOW` first in `asc`) |
+| `order` | `asc` (default) or `desc`; ties stay in creation order |
+| `page` | from 1 (default) to 9007199254740991 |
+| `limit` | 1 to 100, default 20 |
+
+All filters sent must match. An invalid value returns 400 `{"error": "..."}`; unknown parameters are ignored and only the first of a repeated one is used.
 
 Completion rules, both answered with 409:
 

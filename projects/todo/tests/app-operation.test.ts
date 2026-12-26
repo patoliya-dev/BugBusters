@@ -48,6 +48,8 @@ it("M1 Restart (AC6): returns categories and todos exactly as before", async () 
   expect((await app.call("GET", "/todos")).body).toStrictEqual({
     data: [todo],
     total: 1,
+    page: 1,
+    limit: 20,
   })
   expect((await app.create("/todos", { title: "New" })).id).not.toBe(gone.id)
   expect(await app.call("POST", "/categories", { name: "work" })).toMatchObject(

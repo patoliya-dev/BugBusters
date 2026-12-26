@@ -2,6 +2,8 @@ import { ApiError } from "@/lib/errors"
 
 const STATUSES = ["TODO", "IN_PROGRESS", "DONE"] as const
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const
+const SORTS = ["createdAt", "dueDate", "priority"] as const
+const ORDERS = ["asc", "desc"] as const
 
 export interface TodoFields {
   title?: string
@@ -98,3 +100,47 @@ export function validateSubtaskFields(body: Record<string, unknown>) {
   }
   return fields
 }
+
+function validateNumber(value: string, max: number, message: string) {
+  const number = Number(value)
+  if (!/^\d+$/.test(value) || number < 1 || number > max) invalid(message)
+  return number
+}
+
+/** Checks the list parameters, in the order errors are reported. */
+export function validateListQuery(params: URLSearchParams) {
+  const status = params.get("status")
+  const priority = params.get("priority")
+  return {
+    status:
+      status === null
+        ? null
+        : validateChoice(status.toUpperCase(), STATUSES, "status"),
+    priority:
+      priority === null
+        ? null
+        : validateChoice(priority.toUpperCase(), PRIORITIES, "priority"),
+    overdue:
+      validateChoice(
+        params.get("overdue") ?? "false",
+        ["true", "false"],
+        "overdue"
+      ) === "true",
+    sort: validateChoice(params.get("sort") ?? "createdAt", SORTS, "sort"),
+    order: validateChoice(params.get("order") ?? "asc", ORDERS, "order"),
+    page: validateNumber(
+      params.get("page") ?? "1",
+      Number.MAX_SAFE_INTEGER,
+      "Invalid page. Use a number from 1"
+    ),
+    limit: validateNumber(
+      params.get("limit") ?? "20",
+      100,
+      "Invalid limit. Use a number from 1 to 100"
+    ),
+    categoryId: params.get("categoryId"),
+    search: params.get("search")?.trim() || null,
+  }
+}
+
+export type ListQuery = ReturnType<typeof validateListQuery>

@@ -17,6 +17,6 @@ As a user, I want to manage todos with categories, priorities, due dates and sub
 - A web UI covers the same actions as the API. (Added by the user; not in KAN-1.)
 
 ## Out of scope
-Login, search, filters, pagination and deployment.
+Login, saved filters, filtering by several values at once, and deployment. Search, filters, sorting and pagination of the list API were added by KAN-2.
 
-`Assumption:` sorting, reminders and drag and drop are also left out, because nobody asked for them.
+`Assumption:` reminders and drag and drop are also left out, because nobody asked for them.

@@ -23,13 +23,15 @@ A category has many todos; a todo has at most one category and many subtasks.
 | `GET /categories` | 200 `{"data": [...]}` | |
 | `DELETE /categories/{id}` | 204 | 404, 409 |
 | `POST /todos` | 201 todo | 400 |
-| `GET /todos` | 200 `{"data": [...], "total": n}` | |
+| `GET /todos` | 200 `{"data": [...], "total": n, "page": n, "limit": n}` | 400 |
 | `GET /todos/{id}` | 200 todo | 404 |
 | `PATCH /todos/{id}` | 200 todo | 400, 404, 409 |
 | `DELETE /todos/{id}` | 204 | 404 |
 | `POST /todos/{id}/subtasks` | 201 todo | 400, 404, 409 |
 | `PATCH /todos/{id}/subtasks/{subtaskId}` | 200 todo | 400, 404, 409 |
 | `DELETE /todos/{id}/subtasks/{subtaskId}` | 204 | 404 |
+
+`GET /todos` takes the optional query parameters `status`, `priority`, `categoryId`, `search`, `overdue`, `sort`, `order`, `page` and `limit` (rules in F2 of `02-features.md`). It returns at most 20 todos unless `limit` says otherwise.
 
 ## Example
 `POST /todos` with `{"title": "Prepare demo", "priority": "HIGH", "dueDate": "2026-12-31"}` returns 201:

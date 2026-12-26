@@ -10,7 +10,7 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `.gitignore`
 - `.prettierignore`
 - `.prettierrc`
-- `README.md` (38 lines)
+- `README.md` (54 lines)
 - `components.json` (26 lines)
 - `eslint.config.mjs` (20 lines): default
 - `next.config.ts` (13 lines): default
@@ -41,30 +41,36 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `route.ts` (15 lines): POST
 
 ### app/todos
-- `route.ts` (12 lines): GET, POST
+- `route.ts` (13 lines): GET, POST
 
 ### components
 - `theme-provider.tsx` (22 lines): ThemeProvider
 
 ### components/ui
+- `alert-dialog.tsx` (188 lines): AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger
 - `button.tsx` (58 lines): Button, buttonVariants
+- `checkbox.tsx` (29 lines): Checkbox
+- `dialog.tsx` (161 lines): Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger
+- `input.tsx` (20 lines): Input
+- `label.tsx` (20 lines): Label
+- `textarea.tsx` (18 lines): Textarea
 
 ### lib
 - `categories.ts` (52 lines): Category, listCategories, categoryExists, createCategory, deleteCategory
-- `db.ts` (57 lines): getDb, toRowId
+- `db.ts` (61 lines): getDb, toRowId
 - `errors.ts` (10 lines): ApiError
 - `http.ts` (26 lines): readBody, handle
 - `subtasks.ts` (69 lines): findSubtask, createSubtask, updateSubtask, deleteSubtask
-- `todos.ts` (151 lines): Subtask, Todo, nextUpdatedAt, listTodos, getTodo, createTodo, updateTodo, deleteTodo
+- `todos.ts` (191 lines): Subtask, Todo, nextUpdatedAt, listTodos, getTodo, createTodo, updateTodo, deleteTodo
 - `utils.ts` (2 lines): cn
-- `validation.ts` (101 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo, validateNewSubtask, validateSubtaskFields
+- `validation.ts` (147 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo, validateNewSubtask, validateSubtaskFields, validateListQuery, ListQuery
 
 ### scripts
 - `server.mjs` (59 lines): startServer
 - `smoke.mjs` (19 lines)
 
 ### tests
-- `app-operation.test.ts` (217 lines)
+- `app-operation.test.ts` (219 lines)
 - `app.test.ts` (30 lines)
 - `categories.test.ts` (163 lines)
 - `global-setup.ts` (18 lines): setup, default

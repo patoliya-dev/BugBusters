@@ -41,6 +41,10 @@ export function getDb() {
   try {
     db.pragma("foreign_keys = ON")
     db.exec(schema)
+    // SQLite's own lower() only changes A to Z. The final sigma is folded too.
+    db.function("fold_case", { deterministic: true }, (text) =>
+      typeof text === "string" ? text.toLowerCase().replaceAll("ς", "σ") : null
+    )
   } catch (error) {
     db.close()
     throw error

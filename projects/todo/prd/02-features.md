@@ -27,7 +27,15 @@ A category has an `id` (unique, set by the app) and a `name` (required, unique, 
 
 ## F2 Todos API (must, AC1 to AC3)
 - `POST /todos` returns 201 and the todo, with defaults for fields not sent. `subtasks` in the body is ignored: a new todo always starts with an empty list.
-- `GET /todos` returns 200 and `{"data": [...], "total": n}`, in the order they were created.
+- `GET /todos` returns 200 and `{"data": [...], "total": n, "page": n, "limit": n}`, where `total` counts the matching todos on all pages. Without parameters it returns the first 20 in the order they were created (KAN-2).
+  - Filters, which must all match: `status` and `priority` (any letter case), `categoryId`, `search` (title or description, any letter case) and `overdue=true` (due before today in UTC and not `DONE`; `false` has no effect).
+  - `sort` is `createdAt` (default), `dueDate` (no due date last) or `priority` (`LOW`, `MEDIUM`, `HIGH` in `asc`); `order` is `asc` (default) or `desc`. Ties stay in creation order.
+  - `page` is from 1 (default 1, at most 9007199254740991) and `limit` from 1 to 100 (default 20), both digits only.
+  - An invalid value returns 400, the first in this order: `Invalid status. Allowed values: TODO, IN_PROGRESS, DONE`, `Invalid priority. Allowed values: LOW, MEDIUM, HIGH`, `Invalid overdue. Allowed values: true, false`, `Invalid sort. Allowed values: createdAt, dueDate, priority`, `Invalid order. Allowed values: asc, desc`, `Invalid page. Use a number from 1`, `Invalid limit. Use a number from 1 to 100`.
+  - `Assumption:` an empty `search`, or only spaces, does not filter; an empty or unknown `categoryId` gives an empty list; any other empty value is invalid.
+  - `Assumption:` unknown parameters are ignored and the first value of a repeated one is used.
+  - `Assumption:` `overdue`, `sort` and `order` must match exactly, including letter case.
+  - `Assumption:` `search` text is trimmed and every character is matched literally.
 - `GET /todos/{id}` returns 200 and the todo.
 - `PATCH /todos/{id}` returns 200 and the todo. It changes only the fields sent and updates `updatedAt`. `null` clears `description`, `dueDate` or `categoryId`.
 - `DELETE /todos/{id}` returns 204 and also deletes its subtasks.
