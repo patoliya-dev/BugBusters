@@ -5,6 +5,8 @@ description: Stack conventions, structure and test commands for apps in projects
 
 # Coding standards
 
+If the project has `prd/03-architecture.md`, its stack, layout and commands replace the Stack, Scripts and Structure defaults below.
+
 - **Stack**: Next.js 16 (App Router), React 19, strict TypeScript, Vitest, npm. Next.js 16 differs from older versions: check the relevant guide in the project's `node_modules/next/dist/docs/` before using an API.
 - **Scripts**: `package.json` defines `typecheck`, `lint`, `test`, `build`, `start` and `test:smoke`. The app serves on port 8080 by default. The README has one command to install and start, and one to run the tests.
 - **Structure**: route handlers only parse input and format responses. Validation, business rules and storage live in separate modules under `lib/`.

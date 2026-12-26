@@ -2,6 +2,8 @@
 
 One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, tested code and a pull request.
 
+`/new-project [name]` starts a new app: a few questions, PRDs in `projects/<app>/prd/`, your approval, then the build, one milestone at a time.
+
 - **Apps:** each one lives in `projects/<app>/` with its own README, start and test commands.
 - **Specs:** OpenSpec runs per app, in `projects/<app>/openspec/`, so each app carries its own specs. Agents and skills stay shared at the repo root.
 - **Agents:** `analyst`, `developer`, `tester` and `reviewer`, in `.claude/agents/`.
