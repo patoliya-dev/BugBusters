@@ -38,6 +38,7 @@
 }
 
 :root {
+    color-scheme: light;
     --background: #ffffff;
     --foreground: #17302b;
     --card: #ffffff;
@@ -62,6 +63,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --background: #10211e;
     --foreground: #e6f0ed;
     --card: #10211e;
@@ -86,7 +88,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
     }
   body {
     @apply bg-background text-foreground;
@@ -94,4 +96,13 @@
   html {
     @apply font-sans;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }

@@ -1,21 +1,21 @@
 # Tasks
 
 ## 1. Base
-- [ ] 1.1 Confirm KAN-2 is built and `GET /todos` matches the contract in `proposal.md`; verify with curl, and stop and report any difference
-- [ ] 1.2 Add the shadcn/ui components from `design.md` and full-colour focus; verify `typecheck` and `lint` pass
-- [ ] 1.3 Add `lib/api-client.ts`; verify `build` passes and no server module is in the browser bundle
+- [x] 1.1 Confirm KAN-2 is built and `GET /todos` matches the contract in `proposal.md`; verify with curl, and stop and report any difference
+- [x] 1.2 Add the shadcn/ui components from `design.md` and full-colour focus; verify `typecheck` and `lint` pass
+- [x] 1.3 Add `lib/api-client.ts`; verify `build` passes and no server module is in the browser bundle
 
 ## 2. Todo screen (F7)
-- [ ] 2.1 Build `/` with the list, rows, overdue mark and loading, empty and failed states; verify each state in a browser, and that `/todos` still returns JSON
-- [ ] 2.2 Add search, filters, sorting, paging and the no-match state; verify with 21 or more todos
-- [ ] 2.3 Add quick add with its result message and errors; verify valid, blank and 101-character titles
-- [ ] 2.4 Add the detail: edit, clear, status, unsaved-edit guard, phone view with "Back"; verify saved values with curl
-- [ ] 2.5 Add delete with confirmation, and errors next to every action; verify confirm, cancel and app stopped
+- [x] 2.1 Build `/` with the list, rows, overdue mark and loading, empty and failed states; verify each state in a browser, and that `/todos` still returns JSON
+- [x] 2.2 Add search, filters, sorting, paging and the no-match state; verify with 21 or more todos
+- [x] 2.3 Add quick add with its result message and errors; verify valid, blank and 101-character titles
+- [x] 2.4 Add the detail: edit, clear, status, unsaved-edit guard, phone view with "Back"; verify saved values with curl
+- [x] 2.5 Add delete with confirmation, and errors next to every action; verify confirm, cancel and app stopped
 
 ## 3. Subtasks and categories (F8)
-- [ ] 3.1 Add the completion ring to rows and detail with its button and motion; verify 0, 3, 12 and 13 subtasks
-- [ ] 3.2 Add subtask add, rename, tick, untick and delete with the open and done explanations; verify each against `specs/completion-screen/spec.md`
-- [ ] 3.3 Add the Categories dialog; verify add, duplicate, delete unused, in use and currently filtered
+- [x] 3.1 Add the completion ring to rows and detail with its button and motion; verify 0, 3, 12 and 13 subtasks
+- [x] 3.2 Add subtask add, rename, tick, untick and delete with the open and done explanations; verify each against `specs/completion-screen/spec.md`
+- [x] 3.3 Add the Categories dialog; verify add, duplicate, delete unused, in use and currently filtered
 
 ## 4. Accessibility and docs (F9)
 - [ ] 4.1 Check keyboard, focus return, labels, announcements, both themes, reduced motion and 375px; verify against `specs/ui-accessibility/spec.md`
