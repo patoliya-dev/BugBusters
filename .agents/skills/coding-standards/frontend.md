@@ -2,6 +2,15 @@
 
 Build UI only when the ticket asks for it.
 
+Read just the file for your role, from the repo root:
+
+| Role | Read | Do |
+|---|---|---|
+| Developer | `prd/07-design.md` in the project, if it exists; `.agents/skills/frontend-design/SKILL.md`; for motion or interaction details, the relevant part of `.agents/skills/emil-design-eng/SKILL.md` | Follow the project's look and existing components |
+| Reviewer | `.agents/skills/web-design-guidelines/references/command.md` | Check the changed UI files. Broken accessibility (keyboard, focus, labels, contrast) or a layout broken on mobile is a BLOCKER; taste is a NOTE |
+
+The spec and `07-design.md` override these skills. Never add features or change specified text for looks.
+
 ## Components
 
 - Server Components by default. Add `"use client"` only for state, effects or browser events, on the smallest component that needs it.

@@ -16,7 +16,7 @@
       "Bash(gh pr *)",
       "Bash(*ticket-wf*comment*)",
       "Bash(*ticket-workflow.mjs*comment*)",
-      "Bash(*npm run*mcp*JiraIssue*Comment*)",
+      "Bash(*run*mcp*JiraIssue*Comment*)",
       "Bash(*mcp.mjs*JiraIssue*Comment*)",
       "mcp__atlassian__addCommentToJiraIssue",
       "mcp__atlassian__addOrEditJiraIssueComment",
