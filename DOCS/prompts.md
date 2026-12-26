@@ -11,14 +11,10 @@ Deliverable #3 for **Patoliya Infotech AI-thon 2026** (Dec 26, 2026).
 
 ---
 
-## 1. Phase 1 — Workspace & App Setup
+## 1. Phase 1 — Initial Workspace Setup
 
 - **Branch / Commit:** `feat/project-setup` (`da2aeda`)
-- **What it created:** Next.js `16.5.3`, React `19.3.1`, TypeScript `5`, Tailwind CSS v4, `shadcn` / `@base-ui/react`, Playwright setup, `scripts/smoke-test.mjs`, `CLAUDE.md`, `token-frugal`, and `verify-app` skills.
-- **OpenSpec Init Command:**
-  ```bash
-  openspec init
-  ```
+- **What it created:** Initial project setup, MCP config, and verification workflow (later refactored to shared root CLI + per-app `projects/<app>/`).
 - **Prompt Used:**
   ```text
   [Paste exact prompt from Claude operator session for feat/project-setup]
@@ -29,34 +25,41 @@ Deliverable #3 for **Patoliya Infotech AI-thon 2026** (Dec 26, 2026).
 ## 2. Phase 2 — Jira / Atlassian MCP Connection
 
 - **Branch / Commit:** `feat/jira-mcp` (`68c7888`)
-- **What it created:** Added hosted HTTP OAuth MCP server `atlassian` (`https://mcp.atlassian.com/v1/mcp`) to `.mcp.json` with zero hard-coded credentials.
+- **What it created:** Added hosted HTTP OAuth MCP server `atlassian` (now `https://mcp.atlassian.com/v2/mcp`) to `.mcp.json` with zero hard-coded credentials.
 - **Prompt Used:**
   ```text
   [Paste exact prompt from Claude operator session for adding Jira / Atlassian MCP]
   ```
-- **Connection Verification Prompt:**
-  ```text
-  List my Jira projects
+- **Connection Verification Command:**
+  ```bash
+  npm run ticket -- <KEY>
   ```
 
 ---
 
-## 3. Phase 3 — Agents & Workflow Skills
+## 3. Phase 3 — Per-Project OpenSpec & Skills
 
-- **Branch / Commit:** `chore/add-ticket-agents` (`df3722c`)
-- **What it created:** `.claude/agents/analyst.md`, `developer.md`, `tester.md`, `reviewer.md`, `.claude/settings.json`, and initial agent documentation in `README.md` (drafted in a Claude chat and added from `claude-agents.zip`).
-- **Prompt Used (Agents):**
+- **Branch / PR / Commit:** `feat/openspec-per-project` (PR #6, `69506fa`)
+- **What it created:** Per-app OpenSpec setup (`projects/<app>/openspec/`) and the 7 OpenSpec skills (`openspec`, `openspec-explore`, `openspec-propose`, `openspec-update-change`, `openspec-apply-change`, `openspec-sync-specs`, `openspec-archive-change`).
+- **Prompt Used:**
   ```text
-  [Paste exact prompt used in Claude chat to generate the 4 agent files]
-  ```
-- **Prompt Used (`build-ticket` & `coding-standards` Skills):**
-  ```text
-  [Paste exact prompt from Claude operator session once added]
+  [Paste exact prompt from Claude operator session for PR #6]
   ```
 
 ---
 
-## 4. Phase 4 — Practice Ticket Runs
+## 4. Phase 4 — Role Subagents, `/build-ticket` & `/new-project`
+
+- **Branch / PR / Commit:** `feat/project-setup` (PR #7, `c7624a5`)
+- **What it created:** Merged `.claude/agents/{analyst,developer,tester,reviewer}.md` onto `main`, wired them into `build-ticket`, added the `/new-project [name]` workflow, and consolidated `CLAUDE.md`, `scripts/`, and Vitest `tests/`.
+- **Prompt Used:**
+  ```text
+  [Paste exact prompt from Claude operator session for PR #7]
+  ```
+
+---
+
+## 5. Phase 5 — Practice Ticket Runs
 
 ### Ticket 1 — Base Todo API
 - **Jira Ticket Key:** `[TBD — e.g., PROJ-1]`
@@ -84,10 +87,10 @@ Deliverable #3 for **Patoliya Infotech AI-thon 2026** (Dec 26, 2026).
 
 ---
 
-## 5. Prompting Principles & Token-Efficiency Rules
+## 6. Prompting Principles & Token-Efficiency Rules
 
-- **Narrow reads first:** Prefer targeted search (`rg -n`, `sed -n`) over reading full files.
-- **Human approval gate:** No code is written until an engineer approves the generated OpenSpec change.
-- **Test from the spec, not the code:** The `tester` agent derives HTTP tests directly from acceptance criteria in `openspec/changes/`.
+- **Narrow reads first:** Prefer `rg -n` and `sed -n 'A,Bp'` over reading full files; skip lockfiles and generated output.
+- **Human approval gate:** No branch and no app code until an engineer approves the generated OpenSpec change.
+- **Test from the spec, not the code:** The `tester` agent derives HTTP tests directly from acceptance criteria in `projects/<app>/openspec/changes/`.
 - **Compact return contracts:** Every subagent returns a capped summary (`analyst` < 200 words, `developer` < 150 words, `tester` PASS/FAIL + failures only, `reviewer` one-line BLOCKER/NOTE findings).
 - **Read-only final gate:** The `reviewer` agent never edits files and blocks commits if any AC lacks a passing test or has a security issue.

@@ -14,8 +14,7 @@ One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, t
 
 ## Workspace Architecture
 
-- **Apps:** Each app lives in `projects/<app>/` with its own `README.md`, `package.json`, dependencies, start and test commands.
-  - `projects/todo/` — Next.js 16 + Prisma ORM 8 todo app. See [`projects/todo/README.md`](projects/todo/README.md).
+- **Apps:** Each app lives in `projects/<app>/` with its own `README.md`, `package.json`, dependencies, start and test commands, and `openspec/` (created via `/new-project [name]`).
 - **Specs:** OpenSpec runs **per app** in `projects/<app>/openspec/` (`specs/` = current behaviour, `changes/` = one folder per ticket). Never create `openspec/` at the repo root.
 - **Agents:** `analyst`, `developer`, `tester`, and `reviewer` in `.claude/agents/`.
 - **Skills:** Shared at the repo root in `.agents/skills/`, linked from `.claude/skills/`.
@@ -56,13 +55,12 @@ npm test                                  # Test the shared Jira and MCP tools (
 npm run test:watch                        # Watch mode (Vitest)
 ```
 
-### App (`projects/todo/`)
+### App (`projects/<app>/`)
 Run app and `openspec` commands from inside the project directory:
 ```bash
-cd projects/todo
+cd projects/<app>
 npm run dev                               # Development server
 npm run build && npx next start -p 8080   # Production build & start on port 8080
-npm run test:smoke                        # Smoke test
 ```
 
 ---
@@ -87,9 +85,10 @@ BugBusters/
 │   └── skills/                      # Symlinks to .agents/skills/
 ├── .agents/skills/                  # Shared custom, public & OpenSpec skills
 ├── scripts/                         # ticket.mjs, ticket-workflow.mjs, mcp.mjs
-├── tests/                           # Shared Jira & MCP CLI tests (Vitest)
+├── tests/                           # cli-help, mcp-client, ticket-utils (Vitest)
+├── vitest.config.ts                 # Root CLI test runner config
 ├── projects/
-│   └── todo/                        # Next.js 16 + Prisma ORM 8 app + openspec/
+│   └── <app>/                       # Per-app package.json, tests, prd/ & openspec/
 └── DOCS/                            # Summary, Full Docs, PPT deck & prompts log
 ```
 
