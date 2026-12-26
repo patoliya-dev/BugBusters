@@ -1,16 +1,20 @@
 # BugBusters workspace
 
-Shared agent configuration lives at the repo root (`.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `scripts/`, `tests/`), so the same setup works across multiple projects.
+One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, tested code and a pull request.
 
-Each application lives in `projects/<name>/` with its own `package.json`, dependencies, and framework config:
+`/new-project [name]` starts a new app: a few questions, PRDs in `projects/<app>/prd/`, your approval, then the build, one milestone at a time.
 
-- `projects/todo/` — Next.js 16 + Prisma ORM 8 todo app. See [projects/todo/README.md](projects/todo/README.md).
+- **Apps:** each one lives in `projects/<app>/` with its own README, start and test commands.
+- **Specs:** OpenSpec runs per app, in `projects/<app>/openspec/`, so each app carries its own specs. Agents and skills stay shared at the repo root.
+- **Agents:** `analyst`, `developer`, `tester` and `reviewer`, in `.claude/agents/`.
+- **Skills:** in `.agents/skills/`, linked from `.claude/skills/`.
 
-Run project commands from inside the project directory:
+## Setup
 
-```bash
-cd projects/todo
-npm run dev
-```
+1. Install Node.js 22.20+, the GitHub CLI (`gh`) and OpenSpec: `npm install -g @fission-ai/openspec@latest`.
+2. Run `npm install` at the repo root.
+3. Start Claude Code from the repo root and connect the `atlassian` server with `/mcp`.
+4. Only if your login has several Jira sites, copy `.env.example` to `.env` and set `ATLASSIAN_SITE_URL`.
+5. Check Jira access: `npm run ticket -- <KEY>`.
 
-The root `package.json` only provides the shared agent CLI (`npm run ticket`, `npm run ticket-wf`, `npm run mcp`, `npm test`).
+`npm test` at the root tests the shared Jira and MCP tools.

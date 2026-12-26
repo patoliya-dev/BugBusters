@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Start a new project under projects/<name>/. Asks for basic details and tech stack, writes PRDs to projects/<name>/prd/, reviews them with the user in a few questions, then builds with developer, QA and reviewer subagents.
+description: Start a new project under projects/<name>/. Asks for basic details and tech stack, writes PRDs to projects/<name>/prd/, reviews them with the user in a few questions, then builds each milestone with OpenSpec and the developer, tester and reviewer agents. Use for /new-project [name].
 argument-hint: "[project-name] [short description]"
 ---
 
@@ -41,7 +41,7 @@ Create these in `projects/<name>/prd/`. Keep them short, and leave out a file th
 Mark anything the user did not say as `Assumption:`. Never present a guess as a requirement.
 
 ## 4. Review with the user
-1. Spawn `reviewer` (PRD review) with the PRD path and the user's answers word for word. Apply its corrections.
+1. Re-read the PRDs against the user's answers. Fix contradictions, criteria that cannot be tested, and anything the user did not say that is not marked `Assumption:`.
 2. Give the user a short summary: features, stack, milestones, key assumptions, and the PRD path.
 3. Ask the questions that matter most, at most 3 and each with a recommended answer. If there are none, go straight to approval.
 4. Update the PRDs with the answers. Run a second round only if the answers opened a new decision; after that, record what is left as assumptions.
@@ -58,8 +58,10 @@ After approval:
 - Run those scripts and fix failures before building features.
 
 ## 6. Build one milestone at a time
-Start with M1. For each milestone, follow "Subagent rules" and steps 4–6 of `.agents/skills/build-ticket/SKILL.md`, using the milestone's PRD features as the requirements. Skip every Jira step.
-
-At the end of each milestone, show the result and **ask the user to review it**. Commit only after they approve; push or open a PR only if they ask. Then continue with the next milestone.
+Start with M1. For each milestone:
+1. If `projects/<name>/openspec/config.yaml` is missing, run `openspec init --tools none --no-animation projects/<name>` from the repo root.
+2. From `projects/<name>`, use `openspec-propose` to write a change named `m<n>-<short-title>` from the milestone's PRD features. Copy the acceptance criteria exactly, put test tasks in a "Tests" section of `tasks.md`, and add nothing the PRD does not ask for. Run `openspec validate <change> --strict --no-interactive`. The approved PRD covers this spec; ask the user only if it needs a new decision.
+3. Follow steps 4–6 of `.agents/skills/build-ticket/SKILL.md` (developer, tester, reviewer, human review). There is no Jira ticket: give `tester` `M<n>` as the key and skip every Jira step. Tell each agent to take the stack from `prd/03-architecture.md`.
+4. After the user approves the code, archive the change with `openspec-archive-change` and commit. Push or open a PR only if they ask. Then continue with the next milestone.
 
 If a request changes the scope, update the PRD first.
