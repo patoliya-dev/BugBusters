@@ -6,6 +6,8 @@ One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, t
 
 Each project gets its own command: `/todo PROJ-123` delivers a ticket in `projects/todo/`, `/todo <request>` handles anything else, and `/todo` alone shows what is next.
 
+`/code-review <github-url>` reviews a pull request, commit, compare, branch or whole repository, and posts findings on the PR only if you agree. Without a URL it reviews your local changes. It replaces the `/code-review` built into Claude Code while you work in this repo.
+
 - **Apps:** each one lives in `projects/<app>/` with its own README, start and test commands.
 - **Specs:** OpenSpec runs per app, in `projects/<app>/openspec/`, so each app carries its own specs. Agents and skills stay shared at the repo root.
 - **Catalogs:** `projects/<app>/CATALOG.md` lists files and exports, so agents don't rescan the app. Refresh with `bun run project catalog <app>`; the Notes section is yours.
@@ -21,4 +23,4 @@ Each project gets its own command: `/todo PROJ-123` delivers a ticket in `projec
 4. Only if your login has several Jira sites, copy `.env.example` to `.env` and set `ATLASSIAN_SITE_URL`.
 5. Check Jira access: `bun run ticket <KEY>`.
 
-`bun run test` at the root tests the shared Jira and MCP tools.
+`bun run test` at the root tests the shared command-line tools.
