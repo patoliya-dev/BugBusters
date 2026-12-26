@@ -7,7 +7,7 @@ const runHelp = (script) =>
 describe("CLI help (offline)", () => {
   it.each([
     ["scripts/ticket.mjs", "--search"],
-    ["scripts/ticket-workflow.mjs", "BUG/<KEY>"],
+    ["scripts/ticket-workflow.mjs", "comment <KEY>"],
     ["scripts/mcp.mjs", "--schema"],
     ["scripts/project.mjs", "CATALOG.md"],
   ])("%s prints usage without calling Jira", (script, expected) => {

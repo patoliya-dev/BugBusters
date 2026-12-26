@@ -1,24 +1,82 @@
-# BugBusters workspace
+# BugBusters AI development workspace
 
-One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, tested code and a pull request.
+One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, tested code and a commit, using Claude Code and OpenSpec.
 
-`/new-project [name]` starts a new app: a few questions, PRDs in `projects/<app>/prd/`, your approval, then the build, one milestone at a time. For a UI, you can design the theme on [shadcn/create](https://ui.shadcn.com/create) and paste the preset code.
-
-Each project gets its own command: `/todo PROJ-123` delivers a ticket in `projects/todo/`, `/todo <request>` handles anything else, and `/todo` alone shows what is next.
-
-- **Apps:** each one lives in `projects/<app>/` with its own README, start and test commands.
-- **Specs:** OpenSpec runs per app, in `projects/<app>/openspec/`, so each app carries its own specs. Agents and skills stay shared at the repo root.
-- **Catalogs:** `projects/<app>/CATALOG.md` lists files and exports, so agents don't rescan the app. Refresh with `bun run project catalog <app>`; the Notes section is yours.
-- **Code memory:** `codebase-memory-mcp` indexes each app. `bun run project find <app> <words>` and `callers <app> <function>` re-index first, so results are current. `.cbmignore` keeps `.env` files out.
-- **Agents:** `analyst`, `developer`, `tester` and `reviewer`, in `.claude/agents/`.
-- **Skills:** in `.agents/skills/`, linked from `.claude/skills/`. Every UI project uses `frontend-design`, `emil-design-eng`, `web-design-guidelines` and `shadcn`.
+**Team Bug Busters:** Keyur M (lead), Isha J, Nikheel K, Alok M
+**Claude operator:** _TODO: name_
 
 ## Setup
 
-1. Install [Bun](https://bun.sh), Node.js 22.20+ (the shared scripts run on it), the GitHub CLI (`gh`) and OpenSpec: `bun add -g @fission-ai/openspec@latest`.
-2. Run `bun install` at the repo root. Optional: put [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) on your `PATH` for code memory and run `codebase-memory-mcp config set auto_index true`; without it, everything else still works.
-3. Start Claude Code from the repo root and connect the `atlassian` server with `/mcp`.
-4. Only if your login has several Jira sites, copy `.env.example` to `.env` and set `ATLASSIAN_SITE_URL`.
-5. Check Jira access: `bun run ticket <KEY>`.
+1. Install [Bun](https://bun.sh), Node.js 22.20 or newer (the shared scripts run on it), Claude Code and OpenSpec (`bun add -g @fission-ai/openspec@latest`).
+2. Clone this repo and run `bun install` at its root.
+3. Start `claude` from the repo root, run `/mcp` and sign in to `atlassian`.
+4. Check Jira access: `bun run ticket <KEY>`.
+5. Optional: install [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) on your `PATH` for code search. Everything else works without it.
 
-`bun run test` at the root tests the shared Jira and MCP tools.
+No Jira site, project or login is stored in the code: the site comes from your sign-in. If your account has several sites, export `ATLASSIAN_SITE_URL` in your shell first (see `.env.example`).
+
+## Build a ticket
+
+Run `/build-ticket <KEY>` in Claude Code.
+
+1. `analyst` reads the ticket. If something is unclear, Claude asks you, or posts the questions on the ticket once you approve them.
+2. It writes an OpenSpec change. **You approve the spec** before any code is written.
+3. `developer` builds it on a branch named after the ticket.
+4. `tester` tests every acceptance criterion, then `reviewer` checks the code against the spec. Failures go back to `developer`.
+5. **You approve the code, the commit and the Jira comment.** Claude then commits and comments on the ticket with the commit ID.
+
+You then push the branch and merge it into `main`.
+
+## Other commands
+
+- `/new-project [name]` starts a new app: a few questions, short requirement documents (PRDs) in `projects/<app>/prd/`, your approval, then the build, one milestone at a time. For a UI, you can design the theme on [shadcn/create](https://ui.shadcn.com/create) and paste the preset code.
+- `/<app>`, such as `/todo`, works on one project: `/todo PROJ-123` delivers a ticket, `/todo <request>` handles anything else, and `/todo` alone shows what is next.
+
+## Start and test
+
+| What | Command |
+|---|---|
+| App | See `projects/<app>/README.md` for its start (port 8080) and test commands |
+| Shared Jira and MCP tools | `bun run test` at the repo root |
+
+_TODO after ticket 1: link the app here with its two commands._
+
+## Structure
+
+```text
+CLAUDE.md            shared rules
+.mcp.json            Jira and other MCP connections
+.claude/agents/      analyst, developer, tester, reviewer
+.claude/skills/      links to the skills in .agents/skills/
+.claude/settings.json  blocks reading .env files; asks before commits, pushes and Jira changes
+scripts/, tests/     Jira, MCP and project command-line tools, and their tests
+projects/<app>/      one app, with its own openspec/ and CATALOG.md (files and exports, so agents don't rescan)
+DOCS/prompts.md      key prompts used to build this
+```
+
+OpenSpec sits inside each app rather than at the repo root, so that every app keeps its own specs.
+
+## Claude models
+
+| Used for | Model |
+|---|---|
+| Main session and `analyst` | Claude Opus 5.6, sometimes Claude Sonnet 5.6 |
+| `developer`, `tester`, `reviewer` | Claude Sonnet |
+
+## Skills
+
+- **Ours:** `build-ticket`, `new-project`, `coding-standards`, `vitest-testing`, `verify-app`, `mcp-shortcuts`
+- **OpenSpec:** `openspec` and `openspec-*`, generated by the OpenSpec CLI
+- **Public:** `playwright-cli` (microsoft/playwright-cli), `webapp-testing` (anthropics/skills), `improve-animations` (emilkowalski/skills), `shadcn` and `migrate-radix-to-base` (shadcn-ui/ui), `find-skills`, `frontend-design`, `emil-design-eng`, `web-design-guidelines` (sources in `skills-lock.json`)
+
+## Practice tickets
+
+| Ticket | Spec | Commit | Tests |
+|---|---|---|---|
+| 1. Base todo API | _TODO_ | _TODO_ | _TODO_ |
+| 2. Search, filters, sorting, pages | _TODO_ | _TODO_ | _TODO_ |
+
+## Manual edits
+
+- The first version of the four agent files was drafted in a Claude chat and added from a zip file.
+- _TODO: list any other manual edits, or state that there were none apart from secrets and sign-ins._

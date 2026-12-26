@@ -5,23 +5,26 @@ description: Stack conventions, structure and test commands for apps in projects
 
 # Coding standards
 
-If the project has `prd/03-architecture.md`, its stack, layout and commands replace the Stack, Scripts and Structure defaults below.
+Read only the files that match the work, from `.agents/skills/coding-standards/`:
 
-- **Stack**: Next.js 16 (App Router), React 19, strict TypeScript, Vitest, Bun as package manager and script runner (commit `bun.lock`; no `package-lock.json`, `npm` or `npx`). Run tests with `bun run test`: `bun test` starts Bun's own runner instead of Vitest. If a dependency's install script is blocked, allow only that package with `bun pm trust <package>`. Next.js 16 differs from older versions: check the relevant guide in the project's `node_modules/next/dist/docs/` before using an API.
-- **Scripts**: `package.json` defines `typecheck`, `lint`, `test`, `build`, `start` and `test:smoke`. The app serves on port 8080 by default. The README has one command to install and start, and one to run the tests.
-- **Structure**: route handlers only parse input and format responses. Validation, business rules and storage live in separate modules under `lib/`.
-- **API**: status codes, messages and response shapes match the spec exactly. Validate all input at the boundary; never expose stack traces.
-- **Data**: storage needs no separate server and survives restarts. Use parameterised queries. Data files are gitignored.
-- **Tests**: named after the ticket and criterion (`<KEY> AC<n>: <behaviour>`), isolated from real data. Never weaken or delete an existing test to make it pass.
-- **Style**: follow neighbouring code and Prettier. No dead code, unused dependencies or secrets.
+| Work | File |
+|---|---|
+| Route handlers, business rules, storage | `backend.md` |
+| Pages, components, styling | `frontend.md` |
+| Any input, database or secret change; every review | `security.md` |
 
-## UI work
+Test technique is in the `vitest-testing` skill. If the ticket's spec disagrees with these files, the spec wins.
 
-Only when the change adds or alters something the user sees. Read just the file for your role, from the repo root:
+If the project has `prd/03-architecture.md`, its stack, layout and commands replace the Stack, Scripts and Layout defaults below, and the stack-specific parts of `backend.md` and `frontend.md`.
 
-| Role | Read | Do |
-|---|---|---|
-| Developer | `prd/07-design.md` in the project, if it exists; `.agents/skills/frontend-design/SKILL.md`; for motion or interaction details, the relevant part of `.agents/skills/emil-design-eng/SKILL.md` | Use the project's theme variables and existing components; no one-off colours or fonts. Design the empty, loading and error states too. |
-| Reviewer | `.agents/skills/web-design-guidelines/references/command.md` | Check the changed UI files. Broken accessibility (keyboard, focus, labels, contrast) or a layout broken on mobile is a BLOCKER; taste is a NOTE. |
+## Always
 
-The spec and `07-design.md` override these skills. Never add features or change specified text for looks.
+- **Stack**: Next.js 16 (App Router), React 19, strict TypeScript, Vitest, Bun as package manager and script runner (commit `bun.lock`; no `package-lock.json`). If a dependency's install script is blocked, allow only that package with `bun pm trust <package>`. Next.js 16 differs from older versions: check the relevant guide in the project's `node_modules/next/dist/docs/` before using an API.
+- **Scripts**: `package.json` defines `typecheck`, `lint`, `test`, `build`, `start` and `test:smoke`. The app serves on port 8080 by default. The app README has one command to install and start, and one to run the tests.
+- **Layout**: `app/` routes and pages, `components/` UI, `lib/` logic and storage, `tests/` tests.
+- **TypeScript**: no `any`, `@ts-ignore` or unchecked casts. Treat outside data as `unknown` until validated. Define each shared type once.
+- **Naming**: `kebab-case` files, `PascalCase` components and types, `camelCase` functions and variables. Names say what a thing is, without abbreviations.
+- **Functions**: small, with one job and early returns. Reuse an existing helper before adding one. Comment only to explain why.
+- **Tests**: named `<KEY> AC<n>: <behaviour>` and isolated from real data. Never weaken or delete an existing test to make it pass.
+- **Dependencies**: prefer the platform and installed packages. Add one only when the spec needs it, well known and maintained.
+- **Finish clean**: Prettier formatted, no dead code, debug output or unused dependencies.

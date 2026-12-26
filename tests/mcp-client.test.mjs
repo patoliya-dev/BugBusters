@@ -60,6 +60,11 @@ describe("getAtlassianToken", () => {
     expect(() => getAtlassianToken()).not.toThrow(/SECRET/);
   });
 
+  it("ignores a login saved for a different server address", () => {
+    writeCreds({ serverUrl: "https://mcp.atlassian.com/v1/mcp", accessToken: "SECRET", expiresAt: Date.now() + 60_000 });
+    expect(() => getAtlassianToken()).toThrow(/No Atlassian login saved.*\/v2\/mcp/);
+  });
+
   it("explains how to connect when credentials are missing", () => {
     expect(() => getAtlassianToken()).toThrow(/connect|credentials/i);
   });

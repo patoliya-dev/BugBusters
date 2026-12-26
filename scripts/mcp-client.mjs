@@ -33,13 +33,12 @@ export function getAtlassianToken() {
     );
   }
   const cred = JSON.parse(fs.readFileSync(credPath, "utf8"));
-  const entry = Object.entries(cred.mcpOAuth || {}).find(
-    ([key, value]) =>
-      key.startsWith("atlassian|") || (value.serverUrl || "").includes("atlassian")
-  );
+  const entry = Object.entries(cred.mcpOAuth || {})
+    .filter(([, value]) => value.serverUrl === MCP_URL)
+    .sort(([, a], [, b]) => (b.expiresAt || 0) - (a.expiresAt || 0))[0];
   if (!entry) {
     throw new Error(
-      "Atlassian MCP is not authenticated. Reconnect it in Claude Code (/mcp) or set ATLASSIAN_MCP_TOKEN."
+      `No Atlassian login saved for ${MCP_URL}. Reconnect atlassian in Claude Code (/mcp) or set ATLASSIAN_MCP_TOKEN.`
     );
   }
   const { accessToken, expiresAt } = entry[1];

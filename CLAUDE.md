@@ -7,7 +7,8 @@
 
 - **Bun, not npm:** use `bun install`, `bun add`, `bun run <script>` and `bunx`. Tests are `bun run test`, never `bun test` (a different runner).
 - **Tickets:** deliver them only through `/build-ticket <KEY>`. No branch and no app code until an engineer approves the spec.
-- **Secrets:** never read, print or commit `.env`, tokens or credentials.
+- **Human approval, every time:** never commit, push or post to Jira until a human has approved that exact action.
+- **Secrets:** never read, print, load or commit any `.env` file, token or credential. `.env.example` is safe to read.
 
 # Which skill to load
 

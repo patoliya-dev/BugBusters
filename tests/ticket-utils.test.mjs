@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   blockingChanges,
-  branchNameForType,
   cleanText,
   extractIssueKey,
   fieldName,
@@ -26,20 +25,6 @@ describe("extractIssueKey", () => {
     expect(extractIssueKey("2")).toBeNull();
     expect(extractIssueKey("Add search to todos")).toBeNull();
     expect(extractIssueKey("")).toBeNull();
-  });
-});
-
-describe("branchNameForType", () => {
-  it("uses BUG/ for Bug issues", () => {
-    expect(branchNameForType("Bug", "KAN-2")).toBe("BUG/KAN-2");
-    expect(branchNameForType("bug", "kan-2")).toBe("BUG/KAN-2");
-  });
-
-  it("uses feat/ for non-bug issues", () => {
-    expect(branchNameForType("Story", "KAN-2")).toBe("feat/KAN-2");
-    expect(branchNameForType("Task", "KAN-3")).toBe("feat/KAN-3");
-    expect(branchNameForType("Epic", "KAN-4")).toBe("feat/KAN-4");
-    expect(branchNameForType("", "KAN-5")).toBe("feat/KAN-5");
   });
 });
 
