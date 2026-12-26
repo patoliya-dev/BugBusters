@@ -54,8 +54,12 @@ Type these commands in Claude Code:
 | `/todo` | Shows what is next for the todo app and offers to start it |
 | `/todo PROJ-123` | Delivers a ticket in the todo app |
 | `/todo <request>` | Answers a question or makes a change without a ticket |
+| `/code-review <github-url>` | Reviews a pull request, commit, compare, branch or whole repository; posts findings on the PR only if you agree |
+| `/code-review` | Reviews your local changes |
 
 Every app gets its own command like `/todo`. `/new-project` creates it.
+
+`/code-review` here replaces the one built into Claude Code while you work in this repo.
 
 ## Set up the agents
 
