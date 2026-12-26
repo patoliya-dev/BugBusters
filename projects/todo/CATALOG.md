@@ -10,7 +10,7 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `.gitignore`
 - `.prettierignore`
 - `.prettierrc`
-- `README.md` (17 lines)
+- `README.md` (30 lines)
 - `components.json` (26 lines)
 - `eslint.config.mjs` (20 lines): default
 - `next.config.ts` (11 lines): default
@@ -19,11 +19,23 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `tsconfig.json` (37 lines)
 - `vitest.config.ts` (16 lines): default
 
+### app/categories/[id]
+- `route.ts` (10 lines): DELETE
+
+### app/categories
+- `route.ts` (9 lines): GET, POST
+
 ### app
 - `favicon.ico`
 - `globals.css` (98 lines)
 - `layout.tsx` (24 lines): metadata, RootLayout, default
 - `page.tsx` (8 lines): Page, default
+
+### app/todos/[id]
+- `route.ts` (21 lines): GET, PATCH, DELETE
+
+### app/todos
+- `route.ts` (12 lines): GET, POST
 
 ### components
 - `theme-provider.tsx` (22 lines): ThemeProvider
@@ -32,19 +44,31 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `button.tsx` (58 lines): Button, buttonVariants
 
 ### lib
+- `categories.ts` (52 lines): Category, listCategories, categoryExists, createCategory, deleteCategory
+- `db.ts` (50 lines): getDb, toRowId
+- `errors.ts` (10 lines): ApiError
+- `http.ts` (26 lines): readBody, handle
+- `todos.ts` (107 lines): Todo, listTodos, getTodo, createTodo, updateTodo, deleteTodo
 - `utils.ts` (2 lines): cn
+- `validation.ts` (85 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo
 
 ### scripts
 - `server.mjs` (59 lines): startServer
 - `smoke.mjs` (19 lines)
 
 ### tests
+- `app-operation.test.ts` (109 lines)
 - `app.test.ts` (30 lines)
+- `categories.test.ts` (163 lines)
 - `global-setup.ts` (18 lines): setup, default
+- `helpers.ts` (62 lines): tempDir, startApp, App, failure
+- `todos.test.ts` (432 lines)
 
 ## Notes
 
 - `prd/` is the product spec; `prd/05-milestones.md` lists the milestones.
+- API flow: `app/**/route.ts` parse and respond; `lib/todos.ts` and `lib/categories.ts` hold rules and queries; `lib/validation.ts` holds field checks and messages; `lib/http.ts` turns errors into `{"error"}`.
+- The database opens on first use (`getDb` in `lib/db.ts`), so a build creates no data file. Ids are integers in SQLite and text in JSON.
 - Theme colours, radius and font are variables in `app/globals.css`, taken from `prd/07-design.md`. `progress` is the marigold in-progress colour.
 - Tests call the real app over HTTP: `tests/global-setup.ts` builds it once into `.next-test`, then each test file starts its own server with `scripts/server.mjs` and a temporary `DATABASE_PATH`.
 - Run `typecheck` before or after `test`, not during it: both write `next-env.d.ts`.

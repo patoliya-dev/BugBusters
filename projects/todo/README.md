@@ -14,3 +14,16 @@ Use `bun run test`, not `bun test`, which starts a different test runner.
 Data is stored in `data/todo.db`. Set `DATABASE_PATH` or `PORT` to change the file or the port; see `.env.example`.
 
 Other scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `format`, and `test:smoke` (after a build).
+
+## API
+
+| Endpoint | Does |
+|---|---|
+| `GET /categories` | List categories |
+| `POST /categories` | Create a category |
+| `DELETE /categories/{id}` | Delete an unused category |
+| `GET /todos` | List todos |
+| `POST /todos` | Create a todo |
+| `GET /todos/{id}` | Read a todo |
+| `PATCH /todos/{id}` | Change a todo |
+| `DELETE /todos/{id}` | Delete a todo |
