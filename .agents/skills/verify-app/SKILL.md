@@ -7,8 +7,9 @@ description: Test this Next.js 16 + shadcn app with minimal tokens. Use after co
 
 Stop at the first level that answers the question. Do not run every level by default.
 
-1. **Static (default for any edit)** — one command, capped output:
-   `npm run typecheck && npm run lint 2>&1 | tail -n 40`
+1. **Static + unit tests (default for any edit)** — one command, capped output:
+   `npm run typecheck && npm run lint && npm test 2>&1 | tail -n 40`
+   When writing/fixing tests, load `vitest-testing` first; run a single file while iterating (`npx vitest run tests/<name>.test.mjs`).
 2. **Build (only when routing, layout, fonts, deps, or `next.config.ts` changed):**
    `npm run build 2>&1 | tail -n 40`
 3. **HTTP smoke (when runtime matters):** `npm run build && npm run test:smoke`
