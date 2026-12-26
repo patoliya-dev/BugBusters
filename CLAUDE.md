@@ -6,11 +6,13 @@
 # Rules
 
 - **Tickets:** deliver them only through `/build-ticket <KEY>`. No branch and no app code until an engineer approves the spec.
-- **Secrets:** never read, print or commit `.env`, tokens or credentials.
+- **Human approval, every time:** never commit, push or post to Jira until a human has approved that exact action.
+- **Secrets:** never read, print, load or commit any `.env` file, token or credential. `.env.example` is safe to read.
 
 # Which skill to load
 
 - `build-ticket`: deliver a Jira ticket.
+- `new-project`: start a new app in `projects/` (questions, PRDs, approval, then build by milestone).
 - `coding-standards`: before writing or reviewing app code.
 - `vitest-testing`: writing or fixing tests. `verify-app`: checking that an app works.
 - `mcp-shortcuts`: Jira, Confluence or MCP work outside `/build-ticket`.
@@ -19,5 +21,5 @@
 
 - Read narrowly: `rg -n` to locate, `sed -n 'A,Bp'` to read. Never open lockfiles, `.next/`, `node_modules/` (except docs you need) or generated files in full.
 - Cap output (`| tail -n 40`, `git diff --stat` before `git diff`) and batch independent commands.
-- Load only the skills the task needs. Outside `/build-ticket`, don't use subagents for small tasks.
+- Load only the skills the task needs. Outside `/build-ticket` and `/new-project`, don't use subagents for small tasks.
 - Stop when checks pass. Reply in 1–3 lines, unless a skill or agent defines its own output.

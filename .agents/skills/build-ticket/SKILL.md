@@ -1,6 +1,6 @@
 ---
 name: build-ticket
-description: Build a Jira ticket end-to-end with OpenSpec and the analyst, developer, tester and reviewer agents. Use for /build-ticket <ticket-key-or-url>. Writes a spec, waits for approval, implements, tests, reviews, commits, opens a PR and updates Jira.
+description: Build a Jira ticket end-to-end with OpenSpec and the analyst, developer, tester and reviewer agents. Use for /build-ticket <ticket-key-or-url>. Writes a spec, waits for approval, implements, tests and reviews, then commits and comments on Jira once a human approves.
 argument-hint: <ticket-key-or-url>
 ---
 
@@ -8,26 +8,21 @@ argument-hint: <ticket-key-or-url>
 
 Input: `$ARGUMENTS` — a Jira key (`PROJ-123`), a bare number (`2`), or a Jira browse URL. If absent or ambiguous, ask for the exact ticket once.
 
-Hard gates: **never skip the spec-approval gate or the human code-review gate** unless the user explicitly says to skip them. Be concise, factual, and professional in all commits, PR text, and Jira comments.
+Hard gates: a human approves the spec before any code, and approves **every commit and every Jira comment** after seeing its exact text. Never skip a gate, and never treat one approval as covering a later action. Keep commit messages and comments concise and factual.
 
 ## 1. Analyze and write the spec
 Pick the app folder `projects/<app>`: the only folder in `projects/`, or `projects/todo` if there is none yet. If there are several and the ticket does not say which, ask.
 
 Run the `analyst` agent with the ticket key and app folder. It reads the ticket, creates `projects/<app>/openspec/` if missing, and writes `projects/<app>/openspec/changes/<key-lowercase>-<short-title>/` (`proposal.md`, `specs/`, `design.md`, `tasks.md`).
 
-- `STATUS: QUESTIONS`: show the questions it posted to Jira and **stop**. Re-run `/build-ticket` once they are answered.
+- `STATUS: QUESTIONS`: show the questions and ask for approval to post them. Once approved, run `npm run -s ticket-wf -- comment <KEY> --body "<questions>"` and **stop**. Re-run `/build-ticket` once they are answered.
 - If an active change for this ticket already exists, do not write it again: go to step 2.
 
 ## 2. Spec approval gate
-Show at most 10 lines: scope, acceptance criteria, assumptions, spec path, and branch name from `npm run -s ticket-wf -- branch <KEY> --dry`. Then **stop until the engineer explicitly approves**. Do not create branches, write app code or move the ticket before that. Send requested changes back to `analyst` and ask again.
+Show at most 10 lines: scope, acceptance criteria, assumptions, and spec path. Then **stop until the engineer explicitly approves**. Do not create a branch or write app code before that. Send requested changes back to `analyst` and ask again.
 
-## 3. Start the branch and ticket status
-After approval:
-```bash
-npm run ticket-wf -- branch <KEY>      # checks out BUG/<KEY> or feat/<KEY> from origin/main
-npm run ticket-wf -- status <KEY> "In Progress"
-```
-The new spec files carry over to the branch. If the tree is dirty with other work, ask the user to commit or stash it first. Never stash or discard user changes silently.
+## 3. Start the branch
+After approval, run `npm run -s ticket-wf -- branch <KEY>`. It creates branch `<KEY>` from `origin/main`, or resumes it. The new spec files carry over. If the tree is dirty with other work, ask the user to commit or stash it first. Never stash or discard user changes yourself.
 
 ## 4. Implement
 Run the `developer` agent with the app folder and change name. Pass paths, not file contents, to every agent.
@@ -39,29 +34,20 @@ Run the `developer` agent with the app folder and change name. Pass paths, not f
 
 Record a one-line verification summary (commands, pass/fail, test count). Never continue with a failing check.
 
-## 6. Human code review gate
-Show `git diff --stat`, the key changes, and the verification summary. **Stop and ask the human to review the code** and confirm it is ready to commit/push. If they request changes, implement, re-verify, and ask again.
+## 6. Human approval gate
+Show `git diff --stat`, the key changes, the verification summary, and the exact text of:
+- the commit message: `<KEY>: <summary>`
+- the Jira comment: summary, branch, commit ID (filled in after the commit) and test result per criterion
 
-## 7. Commit, push, pull request
-Only after explicit human approval, first archive the change so the PR includes it: run `/openspec-archive-change <change>` from `projects/<app>`. The approval covers syncing, so choose "Sync now". Then:
-```bash
-git status --short
-git add <explicit ticket files, including projects/<app>/openspec>
-git commit -m "<KEY>: <summary>"
-git push -u origin <branch>
-gh pr create --base main --head <branch> --title "<KEY>: <summary>" --body "<professional summary, acceptance criteria, verification>"
-```
-The commit message must start with the ticket key. Capture the PR URL from `gh pr create`. Never force-push, never amend unrelated commits. If push or PR creation fails, report the exact error and stop before touching Jira.
+**Stop and ask the human to approve the code, the commit and the comment.** If they request changes, go back to step 4 and ask again.
 
-## 8. Move the ticket and post the PR link
-One command transitions the issue to `In Review` and posts a professional comment containing the branch, PR URL, verification summary, and a review request:
-```bash
-npm run ticket-wf -- pr <KEY> <PR_URL> --notes "Commit <commit ID>. <verification summary>"
-```
-Do **not** move the ticket to `Done` until the PR is merged and the user confirms. On confirmation:
-```bash
-npm run ticket-wf -- status <KEY> Done
-```
+## 7. Commit and comment
+Do only what was approved:
+1. Archive the change: run `/openspec-archive-change <change>` from `projects/<app>`. The spec approval covers syncing, so choose "Sync now".
+2. `git add <explicit ticket files, including projects/<app>/openspec>`, then `git commit -m "<KEY>: <summary>"`.
+3. `npm run -s ticket-wf -- comment <KEY> --body "<approved comment with the commit ID>"`. If it fails, report the error; the commit stands.
 
-## 9. Report
-1–3 lines: ticket key, branch, PR URL, Jira status, verification result.
+Do not push, merge, open a pull request or change the ticket's status. The engineer does that.
+
+## 8. Report
+1–3 lines: ticket key, branch, commit ID, test result.

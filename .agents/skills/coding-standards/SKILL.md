@@ -15,6 +15,8 @@ Read only the files that match the work, from `.agents/skills/coding-standards/`
 
 Test technique is in the `vitest-testing` skill. If the ticket's spec disagrees with these files, the spec wins.
 
+If the project has `prd/03-architecture.md`, its stack, layout and commands replace the Stack, Scripts and Layout defaults below, and the stack-specific parts of `backend.md` and `frontend.md`.
+
 ## Always
 
 - **Stack**: Next.js 16 (App Router), React 19, strict TypeScript, Vitest, npm. Next.js 16 differs from older versions: check the relevant guide in the project's `node_modules/next/dist/docs/` before using an API.

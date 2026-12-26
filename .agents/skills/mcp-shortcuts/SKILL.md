@@ -16,14 +16,12 @@ npm run ticket -- --search "pagination"
 npm run ticket -- --jql "project = <PROJECT> AND status = 'To Do'"
 ```
 
-`scripts/ticket.mjs` calls `getJiraIssue` (`view: "evidence"`) + `listJiraIssueComments` (`orderBy: "-created"`, default 5) in one shot and prints key, summary, status, type, priority, assignee, reporter, labels, updated, URL, trimmed description, and recent comments. Use `--max-desc N` / `--comments N` to tune size. Auth uses Claude Code's Atlassian login, and the site is looked up from it. If the login has several sites, set `ATLASSIAN_SITE_URL` (see `.env.example`). **Never print or paste credentials into context.** If the token expired, ask the user to reconnect the `atlassian` MCP in Claude Code (`/mcp`).
+`scripts/ticket.mjs` calls `getJiraIssue` (`view: "evidence"`) + `listJiraIssueComments` (`orderBy: "-created"`, default 5) in one shot and prints key, summary, status, type, priority, assignee, reporter, labels, updated, URL, trimmed description, and recent comments. Use `--max-desc N` / `--comments N` to tune size. Auth uses Claude Code's Atlassian login, and the site is looked up from it. If the login has several sites, ask the user to export `ATLASSIAN_SITE_URL` in their shell. **Never print or paste credentials into context.** If the token expired, ask the user to reconnect the `atlassian` MCP in Claude Code (`/mcp`).
 
-Ticket workflow CLI (branch/status/PR comment — used by `/build-ticket`):
+Ticket workflow CLI (used by `/build-ticket`):
 ```bash
-npm run ticket-wf -- branch  <KEY> [--dry] [--base origin/main]  # BUG/<KEY> for Bug, feat/<KEY> otherwise
-npm run ticket-wf -- status  <KEY> "In Progress"                 # To Do | In Progress | In Review | Done
-npm run ticket-wf -- pr      <KEY> <PR_URL> [--notes "..."]      # -> In Review + professional PR comment
-npm run ticket-wf -- comment <KEY> --body "..."                  # or --file notes.md / stdin
+npm run ticket-wf -- branch  <KEY> [--dry] [--base <ref>]  # create or resume branch <KEY>
+npm run ticket-wf -- comment <KEY> --body "..."            # or --file notes.md / stdin; needs human approval
 ```
 
 Generic Atlassian MCP CLI (same auth):

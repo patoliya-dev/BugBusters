@@ -4,11 +4,6 @@ export function extractIssueKey(input) {
   return String(input ?? "").match(/\b([A-Z][A-Z0-9_]+-\d+)\b/i)?.[1]?.toUpperCase() || null;
 }
 
-export function branchNameForType(issueType, key) {
-  const prefix = /\bbug\b/i.test(String(issueType ?? "")) ? "BUG" : "feat";
-  return `${prefix}/${String(key ?? "").toUpperCase()}`;
-}
-
 // Changed files that must block a branch switch. New OpenSpec files written before approval may carry over.
 export function blockingChanges(porcelain) {
   return String(porcelain ?? "")
