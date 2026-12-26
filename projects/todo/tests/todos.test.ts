@@ -429,3 +429,109 @@ describe("error order", () => {
     }
   )
 })
+
+describe("subtasks and completion", () => {
+  const addSubtask = async (id: string, title = "step") => {
+    const response = await app.call("POST", `/todos/${id}/subtasks`, { title })
+    expect(response.status, response.text).toBe(201)
+    return response.body.subtasks.at(-1).id as string
+  }
+  const complete = async (id: string, subtaskId: string) => {
+    const url = `/todos/${id}/subtasks/${subtaskId}`
+    const response = await app.call("PATCH", url, { done: true })
+    expect(response.status).toBe(200)
+  }
+
+  it("M2 Done with open subtasks (AC4): returns 409 and leaves the todo unchanged", async () => {
+    const { id } = await create()
+    await complete(id, await addSubtask(id, "closed"))
+    await addSubtask(id, "open")
+    const before = (await get(id)).body
+    await later()
+    for (const sent of [{}, { title: "Changed", priority: "HIGH" }])
+      expect(await patch(id, { ...sent, status: "DONE" })).toMatchObject(
+        failure(409, "Complete all subtasks first")
+      )
+    expect((await get(id)).body).toStrictEqual(before)
+  })
+
+  it("M2 Done with open subtasks (AC4): other changes are still allowed", async () => {
+    const { id } = await create()
+    await addSubtask(id)
+    for (const sent of [{ status: "IN_PROGRESS" }, { title: "New" }, {}])
+      expect((await patch(id, sent)).status).toBe(200)
+  })
+
+  it("M2 Done with no open subtasks (AC4): succeeds when all are done, and again", async () => {
+    const { id } = await create()
+    await complete(id, await addSubtask(id, "one"))
+    await complete(id, await addSubtask(id, "two"))
+    for (const sent of [{ status: "DONE" }, { status: "DONE" }, {}]) {
+      const response = await patch(id, sent)
+      expect(response.status).toBe(200)
+      expect(response.body.status).toBe("DONE")
+    }
+  })
+
+  it("M2 Done with no open subtasks (AC4): succeeds with no subtasks", async () => {
+    const { id } = await create()
+    const response = await patch(id, { status: "DONE" })
+    expect(response.status).toBe(200)
+    expect(response.body.status).toBe("DONE")
+  })
+
+  it("M2 Done with no open subtasks (AC4): succeeds after the open one is deleted", async () => {
+    const { id } = await create()
+    const subtaskId = await addSubtask(id)
+    await app.call("DELETE", `/todos/${id}/subtasks/${subtaskId}`)
+    const response = await patch(id, { status: "DONE" })
+    expect(response.status).toBe(200)
+    expect(response.body.status).toBe("DONE")
+  })
+
+  it("M2 Todo with subtasks (AC1): deletes them with the todo and no others", async () => {
+    const { id } = await create()
+    const open = await addSubtask(id, "open")
+    const closed = await addSubtask(id, "closed")
+    await complete(id, closed)
+    const other = await create()
+    await addSubtask(other.id, "kept")
+    const kept = (await get(other.id)).body
+
+    const response = await app.call("DELETE", `/todos/${id}`)
+    expect(response.status).toBe(204)
+    expect(response.text).toBe("")
+    expect(await get(id)).toMatchObject(failure(404, "Todo not found"))
+    for (const subtaskId of [open, closed]) {
+      const url = `/todos/${id}/subtasks/${subtaskId}`
+      expect(await app.call("PATCH", url, { done: true })).toMatchObject(
+        failure(404, "Todo not found")
+      )
+      // Gone, not moved: no other todo can reach it.
+      expect(
+        await app.call("DELETE", `/todos/${other.id}/subtasks/${subtaskId}`)
+      ).toMatchObject(failure(404, "Subtask not found"))
+    }
+    expect((await get(other.id)).body).toStrictEqual(kept)
+    expect((await create()).subtasks).toEqual([])
+  })
+
+  it.each([
+    [{ dueDate: "2026-02-30" }, "Invalid due date. Use YYYY-MM-DD"],
+    [{ title: " " }, "Title is required"],
+    [{ description: 5 }, "Invalid request body"],
+    [{ priority: "no" }, "Invalid priority. Allowed values: LOW, MEDIUM, HIGH"],
+    [{ categoryId: "999999" }, "Category does not exist"],
+  ])(
+    "M2 Invalid field and open subtasks (AC5): reports %j before the 409",
+    async (fields, message) => {
+      const { id } = await create()
+      await addSubtask(id)
+      const before = (await get(id)).body
+      expect(await patch(id, { status: "DONE", ...fields })).toMatchObject(
+        failure(400, message)
+      )
+      expect((await get(id)).body).toStrictEqual(before)
+    }
+  )
+})

@@ -82,3 +82,19 @@ export function validateNewTodo(body: Record<string, unknown>) {
   const fields = validateTodoFields({ ...body, title: body.title ?? null })
   return { ...fields, title: fields.title! }
 }
+
+export function validateNewSubtask(body: Record<string, unknown>) {
+  return { title: validateTitle(body.title) }
+}
+
+/** Checks the fields that were sent, title before done. */
+export function validateSubtaskFields(body: Record<string, unknown>) {
+  const { title, done } = body
+  const fields: { title?: string; done?: boolean } = {}
+  if (title !== undefined) fields.title = validateTitle(title)
+  if (done !== undefined) {
+    if (typeof done !== "boolean") invalid("Invalid request body")
+    fields.done = done
+  }
+  return fields
+}

@@ -26,4 +26,12 @@ Other scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `format`, and `test
 | `POST /todos` | Create a todo |
 | `GET /todos/{id}` | Read a todo |
 | `PATCH /todos/{id}` | Change a todo |
-| `DELETE /todos/{id}` | Delete a todo |
+| `DELETE /todos/{id}` | Delete a todo and its subtasks |
+| `POST /todos/{id}/subtasks` | Add a subtask |
+| `PATCH /todos/{id}/subtasks/{subtaskId}` | Change a subtask's `title` or `done` |
+| `DELETE /todos/{id}/subtasks/{subtaskId}` | Delete a subtask |
+
+Completion rules, both answered with 409:
+
+- A todo cannot be set to `DONE` while a subtask is not done: `Complete all subtasks first`.
+- A `DONE` todo cannot get a new subtask or have one reopened: `Todo is already done`. Renaming and deleting its subtasks is allowed.

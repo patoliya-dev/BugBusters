@@ -20,6 +20,13 @@ const schema = `
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS subtasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    todo_id INTEGER NOT NULL REFERENCES todos (id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    done INTEGER NOT NULL CHECK (done IN (0, 1))
+  );
+  CREATE INDEX IF NOT EXISTS subtasks_todo_id ON subtasks (todo_id);
 `
 
 // Kept on globalThis so development reloads reuse the connection.

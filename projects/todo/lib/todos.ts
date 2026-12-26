@@ -7,15 +7,27 @@ import {
   validateTodoFields,
 } from "@/lib/validation"
 
+export interface Subtask {
+  id: string
+  title: string
+  done: boolean
+}
+
 export interface Todo extends Required<TodoFields> {
   id: string
-  // Always empty until subtasks are added.
-  subtasks: []
+  subtasks: Subtask[]
   createdAt: string
   updatedAt: string
 }
 
 type TodoRow = Omit<Todo, "subtasks">
+
+interface SubtaskRow {
+  id: string
+  todoId: string
+  title: string
+  done: number
+}
 
 const select = `
   SELECT CAST(id AS TEXT) AS id, title, description, status, priority,
@@ -24,8 +36,25 @@ const select = `
   FROM todos
 `
 
-function toTodo({ createdAt, updatedAt, ...row }: TodoRow): Todo {
-  return { ...row, subtasks: [], createdAt, updatedAt }
+const selectSubtasks = `
+  SELECT CAST(id AS TEXT) AS id, CAST(todo_id AS TEXT) AS todoId, title, done
+  FROM subtasks
+`
+
+function toSubtask({ id, title, done }: SubtaskRow): Subtask {
+  return { id, title, done: done === 1 }
+}
+
+function toTodo(
+  { createdAt, updatedAt, ...row }: TodoRow,
+  subtasks: SubtaskRow[]
+): Todo {
+  return { ...row, subtasks: subtasks.map(toSubtask), createdAt, updatedAt }
+}
+
+/** A time for updatedAt that moves forward even within the same millisecond. */
+export function nextUpdatedAt(previous: string) {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString()
 }
 
 function checkCategory(categoryId: string | null | undefined) {
@@ -34,18 +63,34 @@ function checkCategory(categoryId: string | null | undefined) {
 }
 
 export function listTodos() {
-  return getDb()
-    .prepare<[], TodoRow>(`${select} ORDER BY todos.id`)
-    .all()
-    .map(toTodo)
+  const db = getDb()
+  // One transaction, so both queries see the same data.
+  return db.transaction(() => {
+    const subtasks = Map.groupBy(
+      db
+        .prepare<[], SubtaskRow>(`${selectSubtasks} ORDER BY subtasks.id`)
+        .all(),
+      (subtask) => subtask.todoId
+    )
+    return db
+      .prepare<[], TodoRow>(`${select} ORDER BY todos.id`)
+      .all()
+      .map((row) => toTodo(row, subtasks.get(row.id) ?? []))
+  })()
 }
 
 export function getTodo(id: string) {
-  const row = getDb()
+  const db = getDb()
+  const row = db
     .prepare<[number | null], TodoRow>(`${select} WHERE todos.id = ?`)
     .get(toRowId(id))
   if (!row) throw new ApiError(404, "Todo not found")
-  return toTodo(row)
+  const subtasks = db
+    .prepare<[number | null], SubtaskRow>(
+      `${selectSubtasks} WHERE todo_id = ? ORDER BY subtasks.id`
+    )
+    .all(toRowId(id))
+  return toTodo(row, subtasks)
 }
 
 export function createTodo(body: Record<string, unknown>) {
@@ -83,10 +128,9 @@ export function updateTodo(id: string, body: Record<string, unknown>) {
       const current = getTodo(id)
       const fields = validateTodoFields(body)
       checkCategory(fields.categoryId)
-      // updatedAt moves forward even within the same millisecond.
-      const updatedAt = new Date(
-        Math.max(Date.now(), Date.parse(current.updatedAt) + 1)
-      ).toISOString()
+      if (fields.status === "DONE" && current.subtasks.some((s) => !s.done))
+        throw new ApiError(409, "Complete all subtasks first")
+      const updatedAt = nextUpdatedAt(current.updatedAt)
       db.prepare(
         `UPDATE todos SET title = @title, description = @description,
            status = @status, priority = @priority, due_date = @dueDate,

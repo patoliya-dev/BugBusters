@@ -10,10 +10,10 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `.gitignore`
 - `.prettierignore`
 - `.prettierrc`
-- `README.md` (30 lines)
+- `README.md` (38 lines)
 - `components.json` (26 lines)
 - `eslint.config.mjs` (20 lines): default
-- `next.config.ts` (11 lines): default
+- `next.config.ts` (13 lines): default
 - `package.json` (49 lines)
 - `postcss.config.mjs` (8 lines): default
 - `tsconfig.json` (37 lines)
@@ -34,6 +34,12 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 ### app/todos/[id]
 - `route.ts` (21 lines): GET, PATCH, DELETE
 
+### app/todos/[id]/subtasks/[subtaskId]
+- `route.ts` (18 lines): PATCH, DELETE
+
+### app/todos/[id]/subtasks
+- `route.ts` (15 lines): POST
+
 ### app/todos
 - `route.ts` (12 lines): GET, POST
 
@@ -45,30 +51,33 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 
 ### lib
 - `categories.ts` (52 lines): Category, listCategories, categoryExists, createCategory, deleteCategory
-- `db.ts` (50 lines): getDb, toRowId
+- `db.ts` (57 lines): getDb, toRowId
 - `errors.ts` (10 lines): ApiError
 - `http.ts` (26 lines): readBody, handle
-- `todos.ts` (107 lines): Todo, listTodos, getTodo, createTodo, updateTodo, deleteTodo
+- `subtasks.ts` (69 lines): findSubtask, createSubtask, updateSubtask, deleteSubtask
+- `todos.ts` (151 lines): Subtask, Todo, nextUpdatedAt, listTodos, getTodo, createTodo, updateTodo, deleteTodo
 - `utils.ts` (2 lines): cn
-- `validation.ts` (85 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo
+- `validation.ts` (101 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo, validateNewSubtask, validateSubtaskFields
 
 ### scripts
 - `server.mjs` (59 lines): startServer
 - `smoke.mjs` (19 lines)
 
 ### tests
-- `app-operation.test.ts` (109 lines)
+- `app-operation.test.ts` (217 lines)
 - `app.test.ts` (30 lines)
 - `categories.test.ts` (163 lines)
 - `global-setup.ts` (18 lines): setup, default
-- `helpers.ts` (62 lines): tempDir, startApp, App, failure
-- `todos.test.ts` (432 lines)
+- `helpers.ts` (97 lines): tempDir, startApp, App, failure
+- `subtasks.test.ts` (509 lines)
+- `todos.test.ts` (538 lines)
 
 ## Notes
 
 - `prd/` is the product spec; `prd/05-milestones.md` lists the milestones.
-- API flow: `app/**/route.ts` parse and respond; `lib/todos.ts` and `lib/categories.ts` hold rules and queries; `lib/validation.ts` holds field checks and messages; `lib/http.ts` turns errors into `{"error"}`.
+- API flow: `app/**/route.ts` parse and respond; `lib/todos.ts`, `lib/subtasks.ts` and `lib/categories.ts` hold rules and queries; `lib/validation.ts` holds field checks and messages; `lib/http.ts` turns errors into `{"error"}`.
 - The database opens on first use (`getDb` in `lib/db.ts`), so a build creates no data file. Ids are integers in SQLite and text in JSON.
 - Theme colours, radius and font are variables in `app/globals.css`, taken from `prd/07-design.md`. `progress` is the marigold in-progress colour.
 - Tests call the real app over HTTP: `tests/global-setup.ts` builds it once into `.next-test`, then each test file starts its own server with `scripts/server.mjs` and a temporary `DATABASE_PATH`.
+- Only one test run at a time per checkout: a second one fails with "Command failed: … next build" or "Could not find a production build", because both use `.next-test`.
 - Run `typecheck` before or after `test`, not during it: both write `next-env.d.ts`.

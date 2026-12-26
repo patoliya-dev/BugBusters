@@ -36,6 +36,7 @@ A category has an `id` (unique, set by the app) and a `name` (required, unique, 
 - `POST /todos/{id}/subtasks` returns 201 and the todo.
 - `PATCH /todos/{id}/subtasks/{subtaskId}` returns 200 and the todo. It changes `title` or `done`.
 - `DELETE /todos/{id}/subtasks/{subtaskId}` returns 204.
+- `Assumption:` a new subtask is always not done; `done` sent on create is ignored, as `subtasks` is on todo create.
 - `Assumption:` subtask titles follow the todo title rules and use the same messages.
 - `Assumption:` a subtask change also updates the todo's `updatedAt`.
 
