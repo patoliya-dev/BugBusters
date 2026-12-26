@@ -49,7 +49,7 @@ Use `AskUserQuestion`:
 From a pasted command, take only the preset code and the `--template`, `--base`, `--rtl` and `--pointer` options; do not run it as pasted. Check the code with `bunx --bun shadcn@latest preset decode <code>`. Record the preset, base and template in `03-architecture.md`. If the template conflicts with the chosen stack, ask which one wins.
 
 ### Skills
-Once the stack is known, use the `find-skills` skill to look for skills that fill a real gap for this project. First check what `.agents/skills/` already has. Suggest at most 3 with source, install count and audit result, together with the step 4 questions. If nothing is clearly useful, say nothing. Install only what the user picks, after the PRD is approved, from the repo root: `bunx skills add <owner/repo> --skill <skill> -a claude-code -p`.
+Once the stack is known, use the `find-skills` skill to look for skills that fill a real gap for this project. First check what `.agents/skills/` already has; UI design, review and motion are covered. Suggest at most 3 with source, install count and audit result, together with the step 4 questions. If nothing is clearly useful, say nothing. Install only what the user picks, after the PRD is approved, from the repo root: `bunx skills add <owner/repo> --skill <skill> -a claude-code -p`.
 
 ## 3. Write the PRDs
 Create these in `projects/<name>/prd/`. Keep them short, and leave out a file that does not apply:
@@ -62,6 +62,9 @@ Create these in `projects/<name>/prd/`. Keep them short, and leave out a file th
 | `04-data-and-api.md` | Entities, relations, endpoints |
 | `05-milestones.md` | Small ordered milestones, each listing its feature IDs; M1 is the smallest working version |
 | `06-decisions.md` | User's answers in their own words, assumptions, open questions |
+| `07-design.md` | UI projects only: the look and feel (see below) |
+
+For a UI project, follow `.agents/skills/frontend-design/SKILL.md` to write `07-design.md`: colours as named hex values for light and dark, fonts and type scale, spacing and corner radius, layout sketch of the main screens, motion, tone of the text, and the one memorable element. Fit it to this product and its users, not a generic template. The user's brand, reference or shadcn/create choices always win. Include the look in the step 4 summary.
 
 Mark anything the user did not say as `Assumption:`. Never present a guess as a requirement.
 
@@ -81,7 +84,8 @@ Mark anything the user did not say as `Assumption:`. Never present a guess as a 
 After approval:
 - If the working tree has unrelated changes, ask the user to commit or stash them. Then create `feat/<name>-setup` from an up-to-date `main`.
 - Check the current official scaffolder and its flags (`--help` or docs) instead of relying on memory.
-- With shadcn/ui, scaffold with its CLI, which also creates the app: `bunx --bun shadcn@latest init --preset <code> --template <template> --name <name> --no-monorepo -y`, plus any recorded options. Without a preset code, pass `--base` and a named preset. Read `.agents/skills/shadcn/SKILL.md` before writing UI.
+- With shadcn/ui, scaffold with its CLI, which also creates the app: `bunx --bun shadcn@latest init --preset <code> --template <template> --name <name> --no-monorepo -y`, plus any recorded options. Without a preset code, pass `--base` and a named preset. Read `.agents/skills/shadcn/SKILL.md` before writing UI, then apply the colours, fonts and radius from `07-design.md` as theme variables.
+- The UI skills are shared from the repo root, so a new project has them already. If one named in `coding-standards` is missing, run `bunx skills install` from the repo root to restore it from `skills-lock.json`.
 - Next.js or single app: code goes in `projects/<name>/`. Scaffolders often refuse a folder that already contains `prd/`, so scaffold into a temporary sibling folder, move the files in, and delete the temporary folder.
 - Separate apps: `projects/<name>/frontend/` and `projects/<name>/backend/`.
 - Leave no nested `.git`, and no agent config (`.claude/`, `AGENTS.md`, `CLAUDE.md`) inside the project.

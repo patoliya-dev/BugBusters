@@ -11,7 +11,7 @@ Each project gets its own command: `/todo PROJ-123` delivers a ticket in `projec
 - **Catalogs:** `projects/<app>/CATALOG.md` lists files and exports, so agents don't rescan the app. Refresh with `bun run project catalog <app>`; the Notes section is yours.
 - **Code memory:** `codebase-memory-mcp` indexes each app. `bun run project find <app> <words>` and `callers <app> <function>` re-index first, so results are current. `.cbmignore` keeps `.env` files out.
 - **Agents:** `analyst`, `developer`, `tester` and `reviewer`, in `.claude/agents/`.
-- **Skills:** in `.agents/skills/`, linked from `.claude/skills/`.
+- **Skills:** in `.agents/skills/`, linked from `.claude/skills/`. Every UI project uses `frontend-design`, `emil-design-eng`, `web-design-guidelines` and `shadcn`.
 
 ## Setup
 

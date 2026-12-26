@@ -51,7 +51,7 @@ Run the `developer` agent with the app folder and change name. Pass paths, not f
 Record a one-line verification summary (commands, pass/fail, test count). Never continue with a failing check.
 
 ## 6. Human code review gate
-Show `git diff --stat`, the key changes, and the verification summary. **Ask the human to review the code**: **Approve, commit and open the PR**, **Request changes**, or **Stop here**. Go on only after an explicit approval. If they request changes, implement, re-verify, and ask again.
+Show `git diff --stat`, the key changes, and the verification summary. If the UI changed, run the app, take screenshots at 1280px and 375px wide with `playwright-cli` into a temporary folder, fix anything that looks broken, and show them too. **Ask the human to review the code**: **Approve, commit and open the PR**, **Request changes**, or **Stop here**. Go on only after an explicit approval. If they request changes, implement, re-verify, and ask again.
 
 ## 7. Commit, push, pull request
 Only after explicit human approval, first archive the change so the PR includes it: run `/openspec-archive-change <change>` from `projects/<app>`. The approval covers syncing, so choose "Sync now". Refresh the catalog with `bun run --silent project catalog <app>` and update its Notes if this ticket made them out of date. Then:
