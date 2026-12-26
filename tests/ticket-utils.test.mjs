@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockingChanges,
   branchNameForType,
   cleanText,
   extractIssueKey,
@@ -89,5 +90,12 @@ describe("fieldName and formatIssueLine", () => {
     expect(formatIssueLine({ key: "KAN-3", fields: {} })).toBe(
       "KAN-3 [—] — — (—) - (no summary)"
     );
+  });
+
+  it("lets only new project OpenSpec files through the dirty check", () => {
+    expect(blockingChanges("")).toEqual([]);
+    expect(blockingChanges("?? projects/todo/openspec/config.yaml")).toEqual([]);
+    const blocked = ["M CLAUDE.md", "?? openspec/config.yaml", "?? projects/todo/app/page.tsx", " M projects/todo/openspec/specs/a.md"];
+    expect(blockingChanges(["?? projects/todo/openspec/changes/kan-1/tasks.md", ...blocked].join("\n"))).toEqual(blocked);
   });
 });

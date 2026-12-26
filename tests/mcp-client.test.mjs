@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createAtlassianMcp, getAtlassianToken } from "../scripts/mcp-client.mjs";
+import { createAtlassianMcp, getAtlassianToken, resolveSite } from "../scripts/mcp-client.mjs";
 
 const envKeys = ["ATLASSIAN_MCP_TOKEN", "ATLASSIAN_MCP_URL", "ATLASSIAN_CLOUD_ID", "ATLASSIAN_SITE_URL"];
 const savedEnv = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
@@ -111,5 +111,34 @@ describe("createAtlassianMcp", () => {
 
     const mcp = await createAtlassianMcp();
     await expect(mcp.call("getJiraIssue", { issueIdOrKey: "NOPE-1" })).rejects.toThrow("Issue not found");
+  });
+});
+
+describe("resolveSite", () => {
+  const a = { id: "id-a", url: "https://a.example.net" };
+  const b = { id: "id-b", url: "https://b.example.net" };
+
+  it("uses settings without a lookup when both are set", async () => {
+    process.env.ATLASSIAN_CLOUD_ID = "id-x";
+    process.env.ATLASSIAN_SITE_URL = "https://x.example.net/";
+    const call = vi.fn();
+    expect(await resolveSite(call)).toEqual({ cloudId: "id-x", url: "https://x.example.net" });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("finds the only accessible site, wrapped or not, ignoring repeats", async () => {
+    const site = { cloudId: "id-a", url: a.url };
+    expect(await resolveSite(async () => [a, a])).toEqual(site);
+    expect(await resolveSite(async () => ({ data: [a] }))).toEqual(site);
+  });
+
+  it("asks for ATLASSIAN_SITE_URL when several sites match, then honours it", async () => {
+    await expect(resolveSite(async () => [a, b])).rejects.toThrow(/ATLASSIAN_SITE_URL.*a\.example.*b\.example/);
+    process.env.ATLASSIAN_SITE_URL = b.url;
+    expect((await resolveSite(async () => [a, b])).cloudId).toBe("id-b");
+  });
+
+  it("fails clearly when no site matches", async () => {
+    await expect(resolveSite(async () => [])).rejects.toThrow(/No matching Jira site/);
   });
 });

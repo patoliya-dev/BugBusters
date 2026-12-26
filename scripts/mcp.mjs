@@ -2,9 +2,9 @@
 // Usage:
 //   node scripts/mcp.mjs --list
 //   node scripts/mcp.mjs --schema getJiraIssue
-//   node scripts/mcp.mjs getJiraIssue '{"issueIdOrKey":"KAN-2","view":"compact"}'
+//   node scripts/mcp.mjs getJiraIssue '{"issueIdOrKey":"PROJ-123","view":"compact"}'
 //   node scripts/mcp.mjs searchConfluence '{"cql":"text ~ \"todo\"","limit":5}'
-import { createAtlassianMcp, CLOUD_ID } from "./mcp-client.mjs";
+import { createAtlassianMcp } from "./mcp-client.mjs";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const full = rest.includes("--full");
@@ -46,10 +46,10 @@ try {
   const tool = tools.find((t) => t.name === cmd);
   if (!tool) throw new Error(`Unknown tool: ${cmd} (run --list)`);
   if (tool.inputSchema?.required?.includes("cloudId") && !parsed.cloudId) {
-    parsed = { cloudId: CLOUD_ID, ...parsed };
+    parsed = { cloudId: await mcp.cloudId(), ...parsed };
   }
   if (cmd.startsWith("execute") && parsed.inputs && !parsed.inputs.cloudId) {
-    parsed = { ...parsed, inputs: { cloudId: CLOUD_ID, ...parsed.inputs } };
+    parsed = { ...parsed, inputs: { cloudId: await mcp.cloudId(), ...parsed.inputs } };
   }
   show(await mcp.call(cmd, parsed));
 } catch (err) {
