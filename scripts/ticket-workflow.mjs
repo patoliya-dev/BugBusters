@@ -1,13 +1,13 @@
 // Ticket-to-branch / status / PR-comment workflow via the connected Atlassian MCP.
 // Usage:
-//   node scripts/ticket-workflow.mjs branch  KAN-2 [--dry] [--base origin/main]
-//   node scripts/ticket-workflow.mjs status  KAN-2 "In Progress"
-//   node scripts/ticket-workflow.mjs comment KAN-2 --body "..." | --file notes.md | < stdin
-//   node scripts/ticket-workflow.mjs pr      KAN-2 https://github.com/.../pull/12 [--notes "..."]
+//   node scripts/ticket-workflow.mjs branch  PROJ-123 [--dry] [--base origin/main]
+//   node scripts/ticket-workflow.mjs status  PROJ-123 "In Progress"
+//   node scripts/ticket-workflow.mjs comment PROJ-123 --body "..." | --file notes.md | < stdin
+//   node scripts/ticket-workflow.mjs pr      PROJ-123 https://github.com/.../pull/12 [--notes "..."]
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createAtlassianMcp, CLOUD_ID } from "./mcp-client.mjs";
-import { branchNameForType, fieldName } from "./ticket-utils.mjs";
+import { createAtlassianMcp } from "./mcp-client.mjs";
+import { blockingChanges, branchNameForType, fieldName } from "./ticket-utils.mjs";
 
 const [cmd, key, ...rest] = process.argv.slice(2);
 const usage = `Usage: node scripts/ticket-workflow.mjs <branch|status|comment|pr> <KEY> [args]
@@ -49,12 +49,12 @@ if (!cmd || cmd === "--help" || cmd === "-h") {
   console.log(usage);
   process.exit(0);
 }
-if (!key || !/^[A-Z][A-Z0-9_]*-\d+$/i.test(key)) die(`Expected a Jira key like KAN-2, got "${key || ""}"`);
+if (!key || !/^[A-Z][A-Z0-9_]*-\d+$/i.test(key)) die(`Expected a Jira key like PROJ-123, got "${key || ""}"`);
 const ISSUE_KEY = key.toUpperCase();
 
 async function getIssueType(mcp) {
   const res = await mcp.call("getJiraIssue", {
-    cloudId: CLOUD_ID,
+    cloudId: await mcp.cloudId(),
     issueIdOrKey: ISSUE_KEY,
     fieldsByKeys: true,
     fields: ["summary", "issuetype"],
@@ -69,7 +69,7 @@ async function getIssueType(mcp) {
 
 async function setStatus(mcp, status) {
   const res = await mcp.call("transitionJiraIssue", {
-    cloudId: CLOUD_ID,
+    cloudId: await mcp.cloudId(),
     issueIdOrKey: ISSUE_KEY,
     targetStatus: { name: status },
   });
@@ -79,7 +79,7 @@ async function setStatus(mcp, status) {
 async function addComment(mcp, body) {
   if (!body?.trim()) die("Comment body is empty");
   return mcp.call("addOrEditJiraIssueComment", {
-    cloudId: CLOUD_ID,
+    cloudId: await mcp.cloudId(),
     issueIdOrKey: ISSUE_KEY,
     commentBody: body.trim(),
     contentFormat: "markdown",
@@ -96,8 +96,8 @@ async function main() {
       console.log(branch);
       return;
     }
-    const dirty = git(["status", "--porcelain"]);
-    if (dirty) die("Working tree has uncommitted changes; commit or stash them before switching branches.");
+    const dirty = blockingChanges(git(["status", "--porcelain", "-uall"]));
+    if (dirty.length) die("Working tree has uncommitted changes; commit or stash them before switching branches.");
     const current = git(["rev-parse", "--abbrev-ref", "HEAD"]);
     if (current === branch) {
       console.log(branch);

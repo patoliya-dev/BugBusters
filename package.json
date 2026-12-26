@@ -4,9 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "ticket": "node scripts/ticket.mjs",
-    "ticket-wf": "node scripts/ticket-workflow.mjs",
-    "mcp": "node scripts/mcp.mjs",
+    "ticket": "node --env-file-if-exists=.env scripts/ticket.mjs",
+    "ticket-wf": "node --env-file-if-exists=.env scripts/ticket-workflow.mjs",
+    "mcp": "node --env-file-if-exists=.env scripts/mcp.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -6,10 +6,22 @@ import path from "node:path";
 
 export const MCP_URL =
   process.env.ATLASSIAN_MCP_URL || "https://mcp.atlassian.com/v2/mcp";
-export const CLOUD_ID =
-  process.env.ATLASSIAN_CLOUD_ID || "90d975f7-cc23-4fdf-bdfe-2103cc5bc54b";
-export const SITE_URL =
-  process.env.ATLASSIAN_SITE_URL || "https://patoliya-bug-busters.atlassian.net";
+
+// Uses ATLASSIAN_CLOUD_ID / ATLASSIAN_SITE_URL when set, otherwise the site the login can access.
+export async function resolveSite(call) {
+  const cloudId = process.env.ATLASSIAN_CLOUD_ID;
+  const url = process.env.ATLASSIAN_SITE_URL?.replace(/\/+$/, "");
+  if (cloudId && url) return { cloudId, url };
+
+  const res = await call("getAccessibleAtlassianResources");
+  const list = [res, res?.data, res?.resources, res?.data?.resources].find(Array.isArray) || [];
+  const sites = [...new Map(list.map((s) => [s.id, { cloudId: s.id, url: s.url }])).values()].filter(
+    (s) => (!cloudId || s.cloudId === cloudId) && (!url || s.url === url)
+  );
+  if (sites.length === 1) return sites[0];
+  if (!sites.length) throw new Error("No matching Jira site for this login. Check ATLASSIAN_SITE_URL and the Atlassian connection.");
+  throw new Error(`Several Jira sites found, set ATLASSIAN_SITE_URL to one of: ${sites.map((s) => s.url).join(", ")}`);
+}
 
 export function getAtlassianToken() {
   if (process.env.ATLASSIAN_MCP_TOKEN) return process.env.ATLASSIAN_MCP_TOKEN;
@@ -77,7 +89,10 @@ export async function createAtlassianMcp() {
     clientInfo: { name: "bugbusters-mcp-cli", version: "1.0" },
   });
 
-  return {
+  let site;
+  const client = {
+    site: () => (site ??= resolveSite(client.call)),
+    cloudId: async () => (await client.site()).cloudId,
     async listTools() {
       return (await rpc("tools/list")).tools || [];
     },
@@ -95,4 +110,5 @@ export async function createAtlassianMcp() {
       }
     },
   };
+  return client;
 }

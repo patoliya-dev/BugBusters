@@ -1,13 +1,13 @@
 // Compact Jira ticket lookup via the connected Atlassian MCP.
 // Usage:
-//   npm run ticket -- KAN-2
+//   npm run ticket -- PROJ-123
 //   npm run ticket -- 2                     # resolves a bare ticket number
 //   npm run ticket -- <jira-url>
 //   npm run ticket -- --search "pagination" # compact search across Jira
-//   npm run ticket -- --jql "project = KAN AND status = 'To Do'"
-//   npm run ticket -- KAN-2 --full          # full description + all comments
-//   npm run ticket -- KAN-2 --json          # raw JSON
-import { createAtlassianMcp, CLOUD_ID, SITE_URL } from "./mcp-client.mjs";
+//   npm run ticket -- --jql "project = PROJ AND status = 'To Do'"
+//   npm run ticket -- PROJ-123 --full          # full description + all comments
+//   npm run ticket -- PROJ-123 --json          # raw JSON
+import { createAtlassianMcp } from "./mcp-client.mjs";
 import {
   cleanText,
   extractIssueKey,
@@ -60,7 +60,7 @@ const dataOf = (res) => res?.data ?? res;
 
 async function searchIssues(mcp, jql, maxResults = 30, fields = ["summary", "status", "issuetype", "priority", "assignee", "updated", "labels"]) {
   const res = await mcp.call("searchJiraIssuesUsingJql", {
-    cloudId: CLOUD_ID,
+    cloudId: await mcp.cloudId(),
     jql,
     maxResults,
     fields,
@@ -86,7 +86,7 @@ async function main() {
     return;
   }
 
-  if (!positional.length) die("Pass a ticket key (e.g. KAN-2), a bare number, or --search <text>.");
+  if (!positional.length) die("Pass a ticket key (e.g. PROJ-123), a bare number, or --search <text>.");
   const input = positional.join(" ").trim();
 
   // 2. Extract key from URL or direct key input (case-insensitive).
@@ -108,7 +108,7 @@ async function main() {
       printIssueList(matches);
       return;
     } else {
-      console.log(`No issue found ending in -${number}. Try a full key like KAN-${number} or --search.`);
+      console.log(`No issue found ending in -${number}. Try a full key like PROJ-${number} or --search.`);
       return;
     }
   }
@@ -116,7 +116,7 @@ async function main() {
   if (!key) die(`Could not read a Jira key from "${input}". Use KEY, NUMBER, URL, or --search.`);
 
   const res = await mcp.call("getJiraIssue", {
-    cloudId: CLOUD_ID,
+    cloudId: await mcp.cloudId(),
     issueIdOrKey: key,
     view: "evidence",
   });
@@ -129,7 +129,7 @@ async function main() {
 
   if (opts.json) {
     const comments = await mcp.call("listJiraIssueComments", {
-      cloudId: CLOUD_ID,
+      cloudId: await mcp.cloudId(),
       issueIdOrKey: issue.key,
       maxResults: opts.full ? 100 : opts.comments,
       orderBy: "-created",
@@ -140,7 +140,7 @@ async function main() {
   }
 
   const f = issue.fields || {};
-  const url = `${SITE_URL}/browse/${issue.key}`;
+  const url = `${(await mcp.site()).url}/browse/${issue.key}`;
   console.log(`${issue.key}  ${f.summary || "(no summary)"}`);
   console.log(
     `Status: ${name(f.status)} | Type: ${name(f.issuetype)} | Priority: ${name(f.priority)}`
@@ -159,7 +159,7 @@ async function main() {
     const limit = opts.full ? 100 : Math.max(0, opts.comments);
     if (limit > 0) {
       const cRes = await mcp.call("listJiraIssueComments", {
-        cloudId: CLOUD_ID,
+        cloudId: await mcp.cloudId(),
         issueIdOrKey: issue.key,
         maxResults: limit,
         orderBy: "-created",
