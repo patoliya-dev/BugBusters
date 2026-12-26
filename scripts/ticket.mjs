@@ -1,12 +1,12 @@
 // Compact Jira ticket lookup via the connected Atlassian MCP.
 // Usage:
-//   npm run ticket -- PROJ-123
-//   npm run ticket -- 2                     # resolves a bare ticket number
-//   npm run ticket -- <jira-url>
-//   npm run ticket -- --search "pagination" # compact search across Jira
-//   npm run ticket -- --jql "project = PROJ AND status = 'To Do'"
-//   npm run ticket -- PROJ-123 --full          # full description + all comments
-//   npm run ticket -- PROJ-123 --json          # raw JSON
+//   bun run ticket PROJ-123
+//   bun run ticket 2                     # resolves a bare ticket number
+//   bun run ticket <jira-url>
+//   bun run ticket --search "pagination" # compact search across Jira
+//   bun run ticket --jql "project = PROJ AND status = 'To Do'"
+//   bun run ticket PROJ-123 --full          # full description + all comments
+//   bun run ticket PROJ-123 --json          # raw JSON
 import { createAtlassianMcp } from "./mcp-client.mjs";
 import {
   cleanText,
