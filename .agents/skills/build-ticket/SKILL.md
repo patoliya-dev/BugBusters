@@ -1,6 +1,6 @@
 ---
 name: build-ticket
-description: Build a Jira ticket end-to-end with minimal tokens. Usage: /build-ticket <ticket-key-or-url> (argument: $ARGUMENTS). Fetches ticket via CLI, plans with approval, implements, verifies, requests human code review, creates BUG/<key> or feat/<key> branch, commits, pushes, opens a PR, moves the Jira status and posts the PR link in a professional comment.
+description: Build a Jira ticket end-to-end. Fetches the ticket, plans with approval, then uses developer, QA and reviewer subagents to implement and check it, asks for human code review, commits, opens a PR, and updates Jira with the PR link.
 argument-hint: <ticket-key-or-url>
 ---
 
@@ -9,6 +9,15 @@ argument-hint: <ticket-key-or-url>
 Input: `$ARGUMENTS` — a Jira key (`KAN-2`), a bare number (`2`), or a Jira browse URL. If absent or ambiguous, ask for the exact ticket once.
 
 Hard gates: **never skip the plan-approval gate or the human code-review gate** unless the user explicitly says to skip them. Be concise, factual, and professional in all commits, PR text, and Jira comments.
+
+## Subagent rules
+You coordinate; the subagents in `.claude/agents/` do the work: `developer` (code), `qa` (tests), `reviewer` (read-only review).
+- They cannot see this conversation or talk to the user. Give each one the ticket's description and acceptance criteria **word for word**, the approved plan, the project directory, and any user decisions. Paste the source text, not your summary of it.
+- Run them one at a time in the foreground, because each depends on the previous one.
+- Do not tell `qa` or `reviewer` that the code works or what you expect them to find.
+- Treat their reports as claims: check them against `git diff` and the real command output before repeating them.
+- If one returns a question, ask the user. Do not answer it with a guess.
+- If these agent types are unavailable, use `general-purpose` with the matching file from `.claude/agents/` as its instructions, and tell the user.
 
 ## 1. Fetch the ticket (one command, near-zero tokens)
 ```bash
@@ -22,7 +31,7 @@ npm run ticket-wf -- branch <KEY> --dry   # BUG/<KEY> for Bug, feat/<KEY> otherw
 ```
 
 ## 2. Plan → ask for approval and suggestions
-Read only the files the ticket touches (`rg -n` to locate, `sed -n 'A,Bp'` to read). Present a compact plan:
+Read only the files the ticket touches (`rg -n` to locate, `sed -n 'A,Bp'` to read). Confirm which `projects/<name>/` the ticket belongs to; if that is unclear or the project does not exist, ask. Mention only files and scripts you have confirmed exist, and list anything the ticket leaves unclear as an open question. Present a compact plan:
 - Ticket key, summary, type, acceptance criteria (condensed)
 - Files to add/modify and the approach
 - Test cases to add in Vitest (unit tests for acceptance criteria, happy path + edge/error cases)
@@ -40,21 +49,21 @@ npm run ticket-wf -- status <KEY> "In Progress"
 ```
 If the working tree is dirty with unrelated work, ask the user to commit or stash it first. Never stash or discard user changes silently.
 
-## 4. Implement
-Make only the changes required by the ticket. Follow `AGENTS.md` (Next.js 16 docs in `node_modules/next/dist/docs/`), existing repo conventions, and `mcp-shortcuts` for registry/docs lookups. Never commit `.env`, credentials, lockfile churn from unrelated work, or generated `.next/` artifacts.
+## 4. Implement → `developer`
+Spawn `developer` with the brief described above. Changes must stay within the ticket. Never commit `.env`, credentials, lockfile churn from unrelated work, or generated `.next/` artifacts.
 
-## 5. Write Vitest tests and verify before review
-Load `vitest-testing` to add test cases covering the ticket's acceptance criteria, then `verify-app` and climb only as far as needed:
-```bash
-npx vitest run tests/<file>.test.mjs      # while iterating
-npm run typecheck && npm run lint && npm test 2>&1 | tail -n 40
-npm run build 2>&1 | tail -n 40          # when routing/layout/deps changed
-npm run test:smoke                        # when runtime matters
-```
-Use `playwright` MCP (`browser_find` / scoped `browser_snapshot`) only when UI behavior changed. Fix failures and re-run the failing check. Record a one-line verification summary (commands + pass/fail, test count). Do not proceed with a failing check.
+When it returns, compare `git status --short` and `git diff --stat` with its report.
+
+## 5. Check independently → `qa`, then `reviewer`
+1. Spawn `qa` with the requirements, project directory and changed files.
+2. Spawn `reviewer` with the requirements, approved plan and project directory. Confirm `git status --short` is the same before and after it runs.
+3. Send confirmed bugs and findings back to `developer`, then re-run whichever check failed. Allow at most 2 fix rounds; if something still fails, stop and show the user.
+4. Run the project's final checks yourself (typecheck, lint, tests, and build when routing, layout or dependencies changed), using the scripts that exist in its `package.json`. Record a one-line summary of commands, results and test count.
+
+Do not proceed with a failing check. Report any criterion marked NOT VERIFIED as exactly that.
 
 ## 6. Human code review gate
-Show `git diff --stat`, the key changes, and the verification summary. **Stop and ask the human to review the code** and confirm it is ready to commit/push. If they request changes, implement, re-verify, and ask again.
+Show `git diff --stat`, the key changes, each acceptance criterion with its evidence, the verification summary, and any unresolved finding. **Stop and ask the human to review the code** and confirm it is ready to commit/push. If they request changes, implement, re-verify, and ask again.
 
 ## 7. Commit, push, pull request
 Only after explicit human approval:
