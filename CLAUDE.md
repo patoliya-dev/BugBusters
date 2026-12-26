@@ -14,6 +14,7 @@
 - `build-ticket`: deliver a Jira ticket.
 - `new-project`: start a new app in `projects/` (questions, PRDs, approval, then build by milestone).
 - `/<app>` (e.g. `/todo`): work on one project, with a ticket or a request. `/new-project` creates it; `bun run --silent project command <app>` adds a missing one.
+- `code-review`: review a GitHub URL (PR, commit, compare, branch or repo) or the local changes: `/code-review [url]`.
 - `find-skills`: look for a new skill to install. Install only what the user confirms.
 - `coding-standards`: before writing or reviewing app code.
 - `vitest-testing`: writing or fixing tests. `verify-app`: checking that an app works.

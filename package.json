@@ -8,6 +8,7 @@
     "ticket": "node --env-file-if-exists=.env scripts/ticket.mjs",
     "ticket-wf": "node --env-file-if-exists=.env scripts/ticket-workflow.mjs",
     "project": "node scripts/project.mjs",
+    "review": "node scripts/review.mjs",
     "mcp": "node --env-file-if-exists=.env scripts/mcp.mjs",
     "test": "vitest run",
     "test:watch": "vitest"

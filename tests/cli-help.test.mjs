@@ -10,6 +10,7 @@ describe("CLI help (offline)", () => {
     ["scripts/ticket-workflow.mjs", "BUG/<KEY>"],
     ["scripts/mcp.mjs", "--schema"],
     ["scripts/project.mjs", "CATALOG.md"],
+    ["scripts/review.mjs", "github-url"],
   ])("%s prints usage without calling Jira", (script, expected) => {
     expect(runHelp(script)).toContain(expected);
   });
