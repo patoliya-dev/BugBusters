@@ -1,0 +1,33 @@
+// use prisma-8
+
+// Exactly one .prisma file may declare capabilities.
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// PostgreSQL schema "todo": the todos themselves.
+namespace todo {
+  native_enum Priority {
+    Low    = "low"
+    Medium = "medium"
+    High   = "high"
+  }
+
+  model Todo {
+    id          Int                @id @default(autoincrement())
+    title       String
+    description String?
+    completed   Boolean            @default(false)
+    priority    pg.enum(Priority)  @default("medium")
+    dueAt       DateTime?          @map("due_at")
+    category    catalog.Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+    categoryId  Int?               @map("category_id")
+    createdAt   DateTime           @default(now()) @map("created_at")
+    updatedAt   temporal.UpdatedAt @map("updated_at")
+
+    @@index([categoryId])
+    @@index([completed, dueAt])
+    @@map("todos")
+  }
+}
