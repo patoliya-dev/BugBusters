@@ -29,6 +29,11 @@
     },
     "codebase-memory-mcp": {
       "command": "codebase-memory-mcp"
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headersHelper": "node scripts/github-mcp-headers.js"
     }
   }
 }
