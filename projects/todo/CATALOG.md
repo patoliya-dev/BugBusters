@@ -10,7 +10,8 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `.gitignore`
 - `.prettierignore`
 - `.prettierrc`
-- `README.md` (54 lines)
+- `AGENTS.md` (8 lines)
+- `README.md` (58 lines)
 - `components.json` (26 lines)
 - `eslint.config.mjs` (20 lines): default
 - `next.config.ts` (13 lines): default
@@ -27,9 +28,9 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 
 ### app
 - `favicon.ico`
-- `globals.css` (98 lines)
+- `globals.css` (109 lines)
 - `layout.tsx` (24 lines): metadata, RootLayout, default
-- `page.tsx` (8 lines): Page, default
+- `page.tsx` (6 lines): Page, default
 
 ### app/todos/[id]
 - `route.ts` (21 lines): GET, PATCH, DELETE
@@ -44,23 +45,35 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `route.ts` (13 lines): GET, POST
 
 ### components
+- `action-error.tsx` (15 lines): ActionError
+- `categories-dialog.tsx` (138 lines): CategoriesDialog
+- `completion-ring.tsx` (132 lines): CompletionRing
+- `subtask-list.tsx` (229 lines): Change, SubtaskDrafts, SubtaskList
 - `theme-provider.tsx` (22 lines): ThemeProvider
+- `todo-app.tsx` (394 lines): TodoApp
+- `todo-detail.tsx` (335 lines): TodoDetailHandle, TodoDetail
+- `todo-filters.tsx` (112 lines): TodoFilters
+- `todo-list.tsx` (125 lines): TodoList
+- `use-action.ts` (25 lines): useAction
 
 ### components/ui
 - `alert-dialog.tsx` (188 lines): AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger
 - `button.tsx` (58 lines): Button, buttonVariants
-- `checkbox.tsx` (29 lines): Checkbox
-- `dialog.tsx` (161 lines): Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger
+- `checkbox.tsx` (28 lines): Checkbox
+- `dialog.tsx` (160 lines): Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger
 - `input.tsx` (20 lines): Input
 - `label.tsx` (20 lines): Label
+- `native-select.tsx` (25 lines): NativeSelect
 - `textarea.tsx` (18 lines): Textarea
 
 ### lib
+- `api-client.ts` (107 lines): UNREACHABLE, TodoQuery, TodoPage, listTodos, getTodo, createTodo, updateTodo, deleteTodo, createSubtask, updateSubtask, deleteSubtask, listCategories, …
 - `categories.ts` (52 lines): Category, listCategories, categoryExists, createCategory, deleteCategory
 - `db.ts` (61 lines): getDb, toRowId
 - `errors.ts` (10 lines): ApiError
 - `http.ts` (26 lines): readBody, handle
 - `subtasks.ts` (69 lines): findSubtask, createSubtask, updateSubtask, deleteSubtask
+- `todo-display.ts` (40 lines): STATUS_LABELS, PRIORITY_LABELS, formatDate, isOverdue, openSubtasks, focusSoon
 - `todos.ts` (191 lines): Subtask, Todo, nextUpdatedAt, listTodos, getTodo, createTodo, updateTodo, deleteTodo
 - `utils.ts` (2 lines): cn
 - `validation.ts` (147 lines): TodoFields, validateCategoryName, validateTodoFields, validateNewTodo, validateNewSubtask, validateSubtaskFields, validateListQuery, ListQuery
@@ -75,6 +88,7 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `categories.test.ts` (163 lines)
 - `global-setup.ts` (18 lines): setup, default
 - `helpers.ts` (97 lines): tempDir, startApp, App, failure
+- `list-query.test.ts` (439 lines)
 - `subtasks.test.ts` (509 lines)
 - `todos.test.ts` (538 lines)
 
@@ -83,6 +97,7 @@ Files with their exports. Refresh with `bun run --silent project catalog todo`; 
 - `prd/` is the product spec; `prd/05-milestones.md` lists the milestones.
 - API flow: `app/**/route.ts` parse and respond; `lib/todos.ts`, `lib/subtasks.ts` and `lib/categories.ts` hold rules and queries; `lib/validation.ts` holds field checks and messages; `lib/http.ts` turns errors into `{"error"}`.
 - The database opens on first use (`getDb` in `lib/db.ts`), so a build creates no data file. Ids are integers in SQLite and text in JSON.
+- UI flow: `app/page.tsx` renders `components/todo-app.tsx`, which holds the list, filters and open todo and refetches after every change. The browser reaches the API only through `lib/api-client.ts`; import types only from `lib/todos.ts` and `lib/categories.ts`, or SQLite enters the bundle.
 - Theme colours, radius and font are variables in `app/globals.css`, taken from `prd/07-design.md`. `progress` is the marigold in-progress colour.
 - Tests call the real app over HTTP: `tests/global-setup.ts` builds it once into `.next-test`, then each test file starts its own server with `scripts/server.mjs` and a temporary `DATABASE_PATH`.
 - Only one test run at a time per checkout: a second one fails with "Command failed: … next build" or "Could not find a production build", because both use `.next-test`.

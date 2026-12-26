@@ -15,6 +15,10 @@ Data is stored in `data/todo.db`. Set `DATABASE_PATH` or `PORT` to change the fi
 
 Other scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `format`, and `test:smoke` (after a build).
 
+## Web UI
+
+Open http://localhost:8080. Add, search, filter, sort and edit todos, tick off their subtasks and manage categories. A todo's ring fills as its subtasks are done; when none are left open, press it to mark the todo done. The theme follows the system setting.
+
 ## API
 
 | Endpoint | Does |
