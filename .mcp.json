@@ -1,13 +1,12 @@
 {
   "mcpServers": {
     "shadcn": {
-      "command": "npx",
+      "command": "bunx",
       "args": ["shadcn@latest", "mcp"]
     },
     "playwright": {
-      "command": "npx",
+      "command": "bunx",
       "args": [
-        "-y",
         "@playwright/mcp@latest",
         "--headless",
         "--isolated",
@@ -21,12 +20,15 @@
       "url": "https://mcp.atlassian.com/v2/mcp"
     },
     "next-devtools": {
-      "command": "npx",
-      "args": ["-y", "next-devtools-mcp@latest"]
+      "command": "bunx",
+      "args": ["next-devtools-mcp@latest"]
     },
     "context7": {
       "type": "http",
       "url": "https://mcp.context7.com/mcp"
+    },
+    "codebase-memory-mcp": {
+      "command": "codebase-memory-mcp"
     }
   }
 }

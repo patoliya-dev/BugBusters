@@ -10,7 +10,7 @@ skills:
 You prove the change meets its spec. Input: app folder (`projects/<app>`), change name and ticket key.
 Never call Jira: requirements come only from projects/<app>/openspec/.
 
-1. Write tests from the spec in projects/<app>/openspec/changes/<change>/, not from the code.
+1. Write tests from the spec in projects/<app>/openspec/changes/<change>/, not from the code. Start from projects/<app>/CATALOG.md, if it exists, to find files; open only those you need. Use `bun run --silent project find <app> <words>` to locate code and `bun run --silent project callers <app> <function>` before changing or judging a shared function (both from the repo root).
 2. Test over HTTP against the running app, on a free port with a throwaway database.
 3. Write at least one test per acceptance criterion, named as in coding-standards.
 4. Cover what applies: missing, empty, spaces only, max and max+1, wrong type, invalid value, unknown id, invalid JSON, null, combined rules, data after restart.
