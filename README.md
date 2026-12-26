@@ -1,8 +1,8 @@
 # BugBusters AI Dev Workspace (AI-thon 2026)
 
-A spec-driven AI development workspace where one command (`/build-ticket <KEY|URL>`) turns a Jira ticket into tested, reviewed, and committed code using **Claude Code**, **OpenSpec**, and **Atlassian MCP**.
+One command, `/build-ticket <KEY>`, turns a Jira ticket into an approved spec, tested code, and a pull request using **Claude Code**, **OpenSpec**, and **Atlassian MCP**.
 
-Shared agent configuration lives at the repo root (`.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `scripts/`, `tests/`), so the same setup works across multiple projects.
+`/new-project [name]` starts a new app: a few questions, PRDs in `projects/<app>/prd/`, your approval, then the build, one milestone at a time.
 
 - **Event:** Patoliya Infotech AI-thon 2026 (Dec 26, 2026)
 - **Team:** **Bug Busters** — Keyur M (Lead), Isha J, Nikheel K, Alok M
@@ -12,57 +12,52 @@ Shared agent configuration lives at the repo root (`.agents/`, `.claude/`, `AGEN
 
 ---
 
-## Applications (`projects/`)
+## Workspace Architecture
 
-Each application lives in `projects/<name>/` with its own `package.json`, dependencies, and framework config:
-
-- `projects/todo/` — Next.js 16 + Prisma ORM 8 todo app. See [`projects/todo/README.md`](projects/todo/README.md).
-
----
-
-## Prerequisites
-
-- **Node.js:** `>= 22.20.0` (verified on `v22.21.1`)
-- **OpenSpec CLI:** `npm install -g @fission-ai/openspec@latest` (verified on `2.4.2`)
-- **Claude Code CLI:** Official `@anthropic-ai/claude-code` signed in by the named Claude operator
-- **Editor:** VS Code
-- **Jira Access:** Atlassian account with access to your Jira project (authenticates via hosted OAuth MCP — no tokens stored in this repo)
+- **Apps:** Each app lives in `projects/<app>/` with its own `README.md`, `package.json`, dependencies, start and test commands.
+  - `projects/todo/` — Next.js 16 + Prisma ORM 8 todo app. See [`projects/todo/README.md`](projects/todo/README.md).
+- **Specs:** OpenSpec runs **per app** in `projects/<app>/openspec/` (`specs/` = current behaviour, `changes/` = one folder per ticket). Never create `openspec/` at the repo root.
+- **Agents:** `analyst`, `developer`, `tester`, and `reviewer` in `.claude/agents/`.
+- **Skills:** Shared at the repo root in `.agents/skills/`, linked from `.claude/skills/`.
 
 ---
 
-## Quick Setup (From a Fresh Clone)
+## Setup
 
-```bash
-git clone https://github.com/patoliya-dev/BugBusters.git
-cd BugBusters
-npm install
-```
+1. Install **Node.js 22.20+** (verified on `v22.21.1`), the **GitHub CLI (`gh`)**, and **OpenSpec**:
+   ```bash
+   npm install -g @fission-ai/openspec@latest
+   ```
+2. Install dependencies at the repo root:
+   ```bash
+   git clone https://github.com/patoliya-dev/BugBusters.git
+   cd BugBusters
+   npm install
+   ```
+3. Start **Claude Code** from the repo root and connect the `atlassian` server with `/mcp` (complete the Atlassian OAuth sign-in in your browser).
+4. **Optional:** Only if your login has several Jira sites, copy `.env.example` to `.env` and set `ATLASSIAN_SITE_URL`.
+5. Verify Jira access:
+   ```bash
+   npm run ticket -- <KEY>
+   ```
 
-Start **Claude Code** from the repository root so it loads `CLAUDE.md`, `.mcp.json`, agents, and skills:
-
-```bash
-claude
-```
-
-When prompted, enable the project MCP servers (`shadcn`, `playwright`, `atlassian`, `next-devtools`, `context7`) and complete the Atlassian OAuth sign-in in your browser.
-
-> **Secrets Policy:** No API tokens, passwords, or `.env` files are committed. Jira connects via Atlassian's hosted OAuth HTTP MCP server.
+> **Secrets Policy:** Never read, print, or commit `.env`, tokens, or credentials.
 
 ---
 
 ## Commands
 
-### Root Workspace (Shared Agent CLI)
+### Root Workspace (Shared Jira & MCP Tools)
 ```bash
 npm run ticket -- KAN-2                   # Read a Jira ticket in one shot
 npm run ticket-wf -- branch KAN-2         # Ticket workflow helper (branch/status/pr/comment)
 npm run mcp -- --list                     # Inspect Atlassian MCP tools
-npm test                                  # Run agent CLI unit tests (Vitest)
+npm test                                  # Test the shared Jira and MCP tools (Vitest)
 npm run test:watch                        # Watch mode (Vitest)
 ```
 
 ### App (`projects/todo/`)
-Run application commands from inside the project directory:
+Run app and `openspec` commands from inside the project directory:
 ```bash
 cd projects/todo
 npm run dev                               # Development server
@@ -72,12 +67,12 @@ npm run test:smoke                        # Smoke test
 
 ---
 
-## How to Run `/build-ticket <KEY|URL>`
+## How to Run `/build-ticket <KEY>`
 
-1. **Read & Clarify:** Reads the Jira ticket and comments. If requirements are unclear, it asks numbered questions on the ticket instead of guessing.
-2. **Plan & Approve:** Drafts an OpenSpec change / plan and **waits for engineer approval** before writing any code.
-3. **Build, Test & Review:** Creates a ticket branch (`BUG/<KEY>` for bugs, `feat/<KEY>` otherwise), implements approved tasks, runs Vitest + verification checks, and pauses for human/reviewer audit.
-4. **Commit & Report:** Commits only after all tests and review checks pass, pushes/opens PR, updates Jira status, and posts a summary comment back to Jira.
+1. **Read & Clarify:** `analyst` reads the Jira ticket and comments. If requirements are unclear, it posts numbered questions on the ticket instead of guessing.
+2. **Propose & Approve:** Drafts an OpenSpec change in `projects/<app>/openspec/changes/` and **waits for engineer approval** before creating a branch or writing any code.
+3. **Build, Test & Review:** Creates a ticket branch (`BUG/<KEY>` for bugs, `feat/<KEY>` otherwise); `developer` implements approved tasks, `tester` runs HTTP tests for every acceptance criterion, and `reviewer` performs a read-only security and spec audit.
+4. **Commit & Report:** Commits only after all tests and review checks pass, pushes/opens a PR, updates Jira status, and posts a summary comment back to Jira.
 
 ---
 
@@ -85,19 +80,16 @@ npm run test:smoke                        # Smoke test
 
 ```text
 BugBusters/
-├── CLAUDE.md                        # Workspace layout, low-token rules & MCP map
-├── AGENTS.md                        # Next.js 16 agent rules
+├── CLAUDE.md                        # Shared workspace layout, rules & token budget
 ├── .mcp.json                        # shadcn, playwright, atlassian, next-devtools, context7
 ├── .claude/
 │   ├── agents/                      # analyst, developer, tester, reviewer
-│   ├── commands/build-ticket.md     # /build-ticket command
-│   └── skills/                      # Active Claude Code skills
-├── .agents/skills/                  # Full shared skill definitions & references
-├── openspec/                        # specs/ and changes/
+│   └── skills/                      # Symlinks to .agents/skills/
+├── .agents/skills/                  # Shared custom, public & OpenSpec skills
 ├── scripts/                         # ticket.mjs, ticket-workflow.mjs, mcp.mjs
-├── tests/                           # Agent CLI Vitest tests
+├── tests/                           # Shared Jira & MCP CLI tests (Vitest)
 ├── projects/
-│   └── todo/                        # Next.js 16 + Prisma ORM 8 todo app
+│   └── todo/                        # Next.js 16 + Prisma ORM 8 app + openspec/
 └── DOCS/                            # Summary, Full Docs, PPT deck & prompts log
 ```
 
@@ -121,11 +113,15 @@ Subagents in `.claude/agents/`, used by `/build-ticket`:
 ## Skills Used (With Credits)
 
 ### Custom Team Skills
-- `build-ticket` — Gated end-to-end Jira ticket delivery workflow
+- `build-ticket` — Deliver a Jira ticket end-to-end
+- `new-project` — Start a new app in `projects/` (questions, PRDs, approval, build by milestone)
+- `coding-standards` — App coding, review, and contract conventions
 - `vitest-testing` — Writing and fixing Vitest tests
-- `mcp-shortcuts` — Compact Atlassian / Jira / Confluence MCP usage
-- `token-frugal` — Low-token reads, capped command output, compact summaries
-- `verify-app` — Lean verification ladder (`typecheck`/`lint`/`npm test` → `build` → `test:smoke` → browser)
+- `verify-app` — Checking that an app works
+- `mcp-shortcuts` — Jira, Confluence, or MCP work outside `/build-ticket`
+
+### OpenSpec Skills (`@fission-ai/openspec`)
+- `openspec`, `openspec-explore`, `openspec-propose`, `openspec-update-change`, `openspec-apply-change`, `openspec-sync-specs`, `openspec-archive-change`
 
 ### Public Skills (from `skills-lock.json`)
 | Skill | Source Repository |
@@ -169,7 +165,7 @@ Subagents in `.claude/agents/`, used by `/build-ticket`:
 ## Submission Checklist (Before 4:00 PM)
 
 - [ ] Merge ticket and agent branches into `main`
-- [ ] Commit all agents, skills, `openspec/` outputs, and updated `DOCS/`
+- [ ] Commit all agents, skills, per-app `openspec/` outputs, and updated `DOCS/`
 - [ ] Confirm zero secrets/tokens are committed
 - [ ] Fill in all `[TBD]` placeholders above
 - [ ] Tag the final commit on `main` as `final` and push (`git push origin main --tags`)

@@ -1,33 +1,18 @@
 ---
 name: verify-app
-description: Test this Next.js 16 + shadcn app with minimal tokens. Use after code changes, when asked to test/verify/check the app, or before handing off a fix.
+description: Check that an app in projects/ works, with minimal tokens. Use after code changes, when asked to test/verify/check the app, or before handing off a fix.
 ---
 
-# Verify this app (low-token ladder)
+# Verify an app (low-token ladder)
 
-Stop at the first level that answers the question. Do not run every level by default.
+Run from `projects/<app>/`. Stop at the first level that answers the question.
 
-1. **Static + unit tests (default for any edit)** — one command, capped output:
-   `npm run typecheck && npm run lint && npm test 2>&1 | tail -n 40`
-   When writing/fixing tests, load `vitest-testing` first; run a single file while iterating (`npx vitest run tests/<name>.test.mjs`).
-2. **Build (only when routing, layout, fonts, deps, or `next.config.ts` changed):**
-   `npm run build 2>&1 | tail -n 40`
-3. **HTTP smoke (when runtime matters):** `npm run build && npm run test:smoke`
-   Prints one line: `PASS` / `FAIL` with the failing check. Set `BASE_URL=http://localhost:3000` to test an already-running server instead of spawning one.
-4. **Browser / UI (only when behavior or visuals changed):**
-   - Preferred: `playwright` MCP — `browser_navigate` to `http://localhost:3000`, then `browser_find` or `browser_snapshot` with `depth`/`target`. No screenshots unless a visual bug is reported.
-   - Scripted check: use the `webapp-testing` skill's `scripts/with_server.py --help`, then a short Python Playwright script (`wait_for_load_state('networkidle')`, headless Chromium, always close).
-   - Interactive debugging: `playwright-cli` skill.
+1. **Static and tests (default for any edit):** `npm run typecheck && npm run lint && npm test 2>&1 | tail -n 40`
+2. **Build (when routing, layout, dependencies or `next.config.ts` changed):** `npm run build 2>&1 | tail -n 40`
+3. **HTTP smoke (when runtime matters):** `npm run test:smoke`, after a build.
+4. **Browser (only when UI changed):**
+   - Preferred: `playwright` MCP. `browser_navigate` to `http://localhost:8080`, then `browser_find` or a scoped `browser_snapshot`. No screenshots unless a visual bug is reported.
+   - Scripted check: `webapp-testing` skill. Interactive debugging: `playwright-cli` skill.
+   - Expect zero console errors and hydration warnings. Use role-based selectors, with one happy path and one failure case.
 
-## What to assert on the default page
-
-- `GET /` → 200, `<h1>Project ready!</h1>`, `Button` rendered.
-- `GET /favicon.ico` → 200.
-- Zero console errors / hydration warnings; dark-mode toggle (`d`) works.
-- For new components: role-based selectors (`getByRole`), one happy path + one failure/edge case.
-
-## Token rules
-
-- Cap noisy output (`| tail -n 40`); never `cat` lockfiles, `.next/`, or `node_modules/`.
-- Read files narrowly: `rg -n <symbol> <path>` then `sed -n 'A,Bp'`.
-- Close the browser / stop spawned servers when done. Report result in 1–3 lines.
+Close the browser and stop any server you started.

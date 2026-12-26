@@ -6,17 +6,16 @@ description: Write and run Vitest test cases in this repo. Load when adding, upd
 # Vitest test cases (low token)
 
 ## Setup already in place
-- `vitest.config.ts`: `environment: "node"`, includes `tests/**/*.test.{ts,tsx,mts,mjs}`, `@` alias to repo root.
-- `npm test` → `vitest run`; `npm run test:watch` → `vitest`; `npm run test:smoke` → HTTP smoke (separate).
+- The repo root (shared tools) and each `projects/<app>/` have their own `vitest.config.ts`, `tests/` and `npm test`. Run tests from the folder they belong to.
 - Run one file while iterating: `npx vitest run tests/<name>.test.mjs 2>&1 | tail -n 30`.
 
 ## Writing tests
-1. **Pure logic first.** If behavior is buried in a CLI entrypoint that calls Jira/network at import time, extract pure helpers (see `scripts/ticket-utils.mjs`) and test those. No real Atlassian, GitHub, database, or HTTP calls in unit tests.
+1. **Pure logic first.** If behavior is buried in a CLI entrypoint that calls Jira/network at import time, extract pure helpers (see `scripts/ticket-utils.mjs`) and test those. Unit tests make no real Atlassian, GitHub, database or HTTP calls. App acceptance tests are separate: they call the running app over HTTP on a free port with a throwaway database.
 2. **File naming:** `tests/<area>.test.mjs` for scripts/Node, `tests/<area>.test.ts(x)` for app code. Import `{ describe, expect, it, vi, beforeEach, afterEach }` from `"vitest"`.
 3. **Cover three paths per unit:** happy path, edge case (nullish/empty/truncation), and error path (rejected promise / thrown message). Assert behavior and user-visible output, not private internals. No snapshot files.
 4. **Stub I/O cleanly:** replace `globalThis.fetch` with `vi.fn()` returning minimal response objects (`{ ok, status, headers: new Headers(), text: async () => ... }`) and restore the original in `afterEach`. For credential lookup, point `process.env.HOME` at a temp dir and restore it. For CLI wiring, use `execFileSync(process.execPath, [script, "--help"])` (offline).
 5. **Never leak secrets.** Never read, log, or snapshot `~/.claude/.credentials.json` or `.env`; assert error messages don't contain token values.
-6. **Verify:** run the new test file until green, then `npm test` + `npm run typecheck && npm run lint`. Keep output capped; stop on pass.
+6. **Verify:** run the new test file until green, then `npm test`. For an app, finish with `verify-app`.
 
 ## Template
 ```js
@@ -43,5 +42,3 @@ describe("helper", () => {
   });
 });
 ```
-
-For ticket work, add tests covering the ticket's acceptance criteria inside `/build-ticket` before the human code-review gate.

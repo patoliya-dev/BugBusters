@@ -9,6 +9,13 @@ export function branchNameForType(issueType, key) {
   return `${prefix}/${String(key ?? "").toUpperCase()}`;
 }
 
+// Changed files that must block a branch switch. New OpenSpec files written before approval may carry over.
+export function blockingChanges(porcelain) {
+  return String(porcelain ?? "")
+    .split("\n")
+    .filter((line) => line.trim() && !/^\?\? "?projects\/[^/]+\/openspec\//.test(line));
+}
+
 export function cleanText(text) {
   return String(text ?? "")
     .replace(/\r\n/g, "\n")

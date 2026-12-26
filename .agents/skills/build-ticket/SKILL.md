@@ -1,36 +1,25 @@
 ---
 name: build-ticket
-description: Build a Jira ticket end-to-end with minimal tokens. Usage: /build-ticket <ticket-key-or-url> (argument: $ARGUMENTS). Fetches ticket via CLI, plans with approval, implements, verifies, requests human code review, creates BUG/<key> or feat/<key> branch, commits, pushes, opens a PR, moves the Jira status and posts the PR link in a professional comment.
+description: Build a Jira ticket end-to-end with OpenSpec and the analyst, developer, tester and reviewer agents. Use for /build-ticket <ticket-key-or-url>. Writes a spec, waits for approval, implements, tests, reviews, commits, opens a PR and updates Jira.
 argument-hint: <ticket-key-or-url>
 ---
 
 # /build-ticket — end-to-end ticket delivery
 
-Input: `$ARGUMENTS` — a Jira key (`KAN-2`), a bare number (`2`), or a Jira browse URL. If absent or ambiguous, ask for the exact ticket once.
+Input: `$ARGUMENTS` — a Jira key (`PROJ-123`), a bare number (`2`), or a Jira browse URL. If absent or ambiguous, ask for the exact ticket once.
 
-Hard gates: **never skip the plan-approval gate or the human code-review gate** unless the user explicitly says to skip them. Be concise, factual, and professional in all commits, PR text, and Jira comments.
+Hard gates: **never skip the spec-approval gate or the human code-review gate** unless the user explicitly says to skip them. Be concise, factual, and professional in all commits, PR text, and Jira comments.
 
-## 1. Fetch the ticket (one command, near-zero tokens)
-```bash
-npm run ticket -- <ticket-key-or-url>
-```
-Do not call `tools/list`, `getAccessibleAtlassianResources`, `atlassianUserInfo`, Rovo `search`, or read `~/.claude/.credentials.json`. Use `npm run ticket -- --full` only if the description or comments are truncated. For extra context (linked issues, Confluence), load `mcp-shortcuts` and use `npm run mcp -- <tool> '{...}'`.
+## 1. Analyze and write the spec
+Pick the app folder `projects/<app>`: the only folder in `projects/`, or `projects/todo` if there is none yet. If there are several and the ticket does not say which, ask.
 
-Determine branch name without guessing issue type:
-```bash
-npm run ticket-wf -- branch <KEY> --dry   # BUG/<KEY> for Bug, feat/<KEY> otherwise
-```
+Run the `analyst` agent with the ticket key and app folder. It reads the ticket, creates `projects/<app>/openspec/` if missing, and writes `projects/<app>/openspec/changes/<key-lowercase>-<short-title>/` (`proposal.md`, `specs/`, `design.md`, `tasks.md`).
 
-## 2. Plan → ask for approval and suggestions
-Read only the files the ticket touches (`rg -n` to locate, `sed -n 'A,Bp'` to read). Present a compact plan:
-- Ticket key, summary, type, acceptance criteria (condensed)
-- Files to add/modify and the approach
-- Test cases to add in Vitest (unit tests for acceptance criteria, happy path + edge/error cases)
-- Verification steps (typecheck/lint/`npm test`/build/smoke/browser as applicable)
-- Branch name, expected Jira status flow (`To Do → In Progress → In Review`, and `Done` only after merge)
-- Risks or open questions
+- `STATUS: QUESTIONS`: show the questions it posted to Jira and **stop**. Re-run `/build-ticket` once they are answered.
+- If an active change for this ticket already exists, do not write it again: go to step 2.
 
-Then **stop and ask the user to approve or suggest changes**. Do not create branches, edit files, or transition the ticket before approval.
+## 2. Spec approval gate
+Show at most 10 lines: scope, acceptance criteria, assumptions, spec path, and branch name from `npm run -s ticket-wf -- branch <KEY> --dry`. Then **stop until the engineer explicitly approves**. Do not create branches, write app code or move the ticket before that. Send requested changes back to `analyst` and ask again.
 
 ## 3. Start the branch and ticket status
 After approval:
@@ -38,39 +27,36 @@ After approval:
 npm run ticket-wf -- branch <KEY>      # checks out BUG/<KEY> or feat/<KEY> from origin/main
 npm run ticket-wf -- status <KEY> "In Progress"
 ```
-If the working tree is dirty with unrelated work, ask the user to commit or stash it first. Never stash or discard user changes silently.
+The new spec files carry over to the branch. If the tree is dirty with other work, ask the user to commit or stash it first. Never stash or discard user changes silently.
 
 ## 4. Implement
-Make only the changes required by the ticket. Follow `AGENTS.md` (Next.js 16 docs in `node_modules/next/dist/docs/`), existing repo conventions, and `mcp-shortcuts` for registry/docs lookups. Never commit `.env`, credentials, lockfile churn from unrelated work, or generated `.next/` artifacts.
+Run the `developer` agent with the app folder and change name. Pass paths, not file contents, to every agent.
 
-## 5. Write Vitest tests and verify before review
-Load `vitest-testing` to add test cases covering the ticket's acceptance criteria, then `verify-app` and climb only as far as needed:
-```bash
-npx vitest run tests/<file>.test.mjs      # while iterating
-npm run typecheck && npm run lint && npm test 2>&1 | tail -n 40
-npm run build 2>&1 | tail -n 40          # when routing/layout/deps changed
-npm run test:smoke                        # when runtime matters
-```
-Use `playwright` MCP (`browser_find` / scoped `browser_snapshot`) only when UI behavior changed. Fix failures and re-run the failing check. Record a one-line verification summary (commands + pass/fail, test count). Do not proceed with a failing check.
+## 5. Test and review
+1. Run `tester` with the app folder, change name and ticket key. It must return `PASS` with a test for every criterion.
+2. Run `reviewer` with the app folder and change name. It must return `VERDICT: PASS`.
+3. Send failures or blockers to `developer`, then re-run the check that failed (and `tester` after any app code change). After 3 failed rounds, stop and report.
+
+Record a one-line verification summary (commands, pass/fail, test count). Never continue with a failing check.
 
 ## 6. Human code review gate
 Show `git diff --stat`, the key changes, and the verification summary. **Stop and ask the human to review the code** and confirm it is ready to commit/push. If they request changes, implement, re-verify, and ask again.
 
 ## 7. Commit, push, pull request
-Only after explicit human approval:
+Only after explicit human approval, first archive the change so the PR includes it: run `/openspec-archive-change <change>` from `projects/<app>`. The approval covers syncing, so choose "Sync now". Then:
 ```bash
 git status --short
-git add <explicit ticket files>
-git commit -m "<feat|fix>(<scope>): <summary> (<KEY>)"
+git add <explicit ticket files, including projects/<app>/openspec>
+git commit -m "<KEY>: <summary>"
 git push -u origin <branch>
-gh pr create --base main --head <branch> --title "<summary> (<KEY>)" --body "<professional summary, acceptance criteria, verification>"
+gh pr create --base main --head <branch> --title "<KEY>: <summary>" --body "<professional summary, acceptance criteria, verification>"
 ```
-Use `fix:` on `BUG/` branches, `feat:` otherwise. Capture the PR URL from `gh pr create`. Never force-push, never amend unrelated commits. If push or PR creation fails, report the exact error and stop before touching Jira.
+The commit message must start with the ticket key. Capture the PR URL from `gh pr create`. Never force-push, never amend unrelated commits. If push or PR creation fails, report the exact error and stop before touching Jira.
 
 ## 8. Move the ticket and post the PR link
 One command transitions the issue to `In Review` and posts a professional comment containing the branch, PR URL, verification summary, and a review request:
 ```bash
-npm run ticket-wf -- pr <KEY> <PR_URL> --notes "<verification summary>"
+npm run ticket-wf -- pr <KEY> <PR_URL> --notes "Commit <commit ID>. <verification summary>"
 ```
 Do **not** move the ticket to `Done` until the PR is merged and the user confirms. On confirmation:
 ```bash
@@ -79,8 +65,3 @@ npm run ticket-wf -- status <KEY> Done
 
 ## 9. Report
 1–3 lines: ticket key, branch, PR URL, Jira status, verification result.
-
-## Token discipline
-- First tool call is always `npm run ticket -- <arg>`; use `npm run ticket-wf -- ...` for branch/status/comment/PR link.
-- Never paste raw MCP schemas, `tools/list`, OAuth tokens, or full ticket dumps into context.
-- Cap noisy output, load one skill at a time (`mcp-shortcuts`, `verify-app`, `token-frugal`), stop on pass.
